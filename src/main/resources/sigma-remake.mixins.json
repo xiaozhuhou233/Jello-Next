@@ -1,0 +1,42 @@
+{
+  "required": true,
+  "package": "io.github.sst.remake.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  },
+  "client": [
+    "MixinCamera",
+    "MixinClientConnection",
+    "MixinClientPlayerEntity",
+    "MixinClientPlayerEntityCommand",
+    "MixinCommandSuggestor",
+    "MixinEntity",
+    "MixinEntityRenderer",
+    "MixinGameRenderer",
+    "MixinInGameHud",
+    "MixinChatHud",
+    "MixinBossBarHud",
+    "MixinKeyboard",
+    "MixinKeyboardInput",
+    "MixinLivingEntity",
+    "MixinMinecraftClient",
+    "MixinMouse",
+    "MixinRenderTickCounter",
+    "MixinLightmapTextureManager",
+    "MixinPlayerEntity",
+    "MixinClientPlayNetworkHandler",
+    "MixinClientPlayerInteractionManager",
+    "MixinLivingEntityRenderer",
+    "MixinPlayerEntityRenderer",
+    "MixinHeldItemRenderer",
+    "MixinWeatherRendering",
+    "MixinSkyRendering",
+    "MixinWorldRenderer",
+    "MixinRainSplashParticle"
+  ]
+}

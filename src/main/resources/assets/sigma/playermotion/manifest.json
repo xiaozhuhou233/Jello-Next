@@ -1,0 +1,2776 @@
+{
+ "version": 1,
+ "models": {
+  "wide": "models/wide.obj",
+  "slim": "models/slim.obj"
+ },
+ "emotes": [
+  {
+   "id": 7071854,
+   "slug": "67",
+   "name": "67",
+   "displayName": "67",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2300,
+   "animationEndMs": 2333,
+   "action": "actions/67.bobj",
+   "props": [
+    {
+     "file": "props/9d6415b1596b8303aca9bca739a48a0cc7af34b2.bobj",
+     "meshes": {
+      "prop_67_6": {
+       "texture": "sigma:textures/playermotion/f8fef2480e86c2f6920fb69ce1826c77e2e49811.png",
+       "showAt": 1
+      }
+     }
+    },
+    {
+     "file": "props/ae8d4e570faa63bf779434e7babd4375520bdfe5.bobj",
+     "meshes": {
+      "prop_67_7": {
+       "texture": "sigma:textures/playermotion/c4b0bece56529cf864c5ec7ef95dd321015900b4.png",
+       "showAt": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 4931955,
+   "slug": "air",
+   "name": "Air",
+   "displayName": "Avatar Air",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 3650,
+   "animationEndMs": 3667,
+   "action": "actions/air.bobj",
+   "props": []
+  },
+  {
+   "id": 6701236,
+   "slug": "ambitious",
+   "name": "Ambitious",
+   "displayName": "Ambitious",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 9300,
+   "animationEndMs": 9300,
+   "action": "actions/ambitious.bobj",
+   "props": []
+  },
+  {
+   "id": 5216290,
+   "slug": "around",
+   "name": "Around",
+   "displayName": "Around",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 8500,
+   "animationEndMs": 2833,
+   "action": "actions/around.bobj",
+   "props": []
+  },
+  {
+   "id": 6938514,
+   "slug": "aura-farmer",
+   "name": "Aura Farmer",
+   "displayName": "Aura Farmer",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 10400,
+   "animationEndMs": 10417,
+   "action": "actions/aura-farmer.bobj",
+   "props": []
+  },
+  {
+   "id": 4763684,
+   "slug": "back-flip",
+   "name": "Back Flip",
+   "displayName": "Backflip",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2500,
+   "animationEndMs": 2500,
+   "action": "actions/back-flip.bobj",
+   "props": []
+  },
+  {
+   "id": 6701240,
+   "slug": "back-on-74",
+   "name": "Back on 74",
+   "displayName": "Back on 74",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 6550,
+   "animationEndMs": 6550,
+   "action": "actions/back-on-74.bobj",
+   "props": []
+  },
+  {
+   "id": 6333799,
+   "slug": "bench-press",
+   "name": "Bench Press",
+   "displayName": "Bench Press",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 12150,
+   "animationEndMs": 13167,
+   "action": "actions/bench-press.bobj",
+   "props": [
+    {
+     "file": "props/02e16ab9c22af1fc52e698442b1c22a724a9fe4b.bobj",
+     "meshes": {
+      "bench_press": {
+       "texture": "sigma:textures/playermotion/b7ae1907370a12ad4cddc0e0a829fe1f18761d3b.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 3720271,
+   "slug": "best-mates",
+   "name": "Best Mates",
+   "displayName": "Best Mates",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 550,
+   "animationEndMs": 500,
+   "action": "actions/best-mates.bobj",
+   "props": []
+  },
+  {
+   "id": 6333800,
+   "slug": "bicep-curl",
+   "name": "Bicep Curl",
+   "displayName": "Bicep Curls",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 12000,
+   "animationEndMs": 12000,
+   "action": "actions/bicep-curl.bobj",
+   "props": [
+    {
+     "file": "props/4bded13b46fef26fb704ba4ce5cca00aeec8285e.bobj",
+     "meshes": {
+      "dumbbells": {
+       "texture": "sigma:textures/playermotion/f7f4022352f70a5bc7c9b4a36f90fdc1c36057e6.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 6333785,
+   "slug": "billy-bounce",
+   "name": "Billy Bounce",
+   "displayName": "Billy Bounce",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 11200,
+   "animationEndMs": 11217,
+   "action": "actions/billy-bounce.bobj",
+   "props": []
+  },
+  {
+   "id": 6333807,
+   "slug": "blinding",
+   "name": "Blinding",
+   "displayName": "Blinding",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 41200,
+   "animationEndMs": 13733,
+   "action": "actions/blinding.bobj",
+   "props": []
+  },
+  {
+   "id": 6333786,
+   "slug": "blow-kiss",
+   "name": "Blow Kiss",
+   "displayName": "Blow Kiss",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2500,
+   "animationEndMs": 2500,
+   "action": "actions/blow-kiss.bobj",
+   "props": []
+  },
+  {
+   "id": 3720272,
+   "slug": "boneless",
+   "name": "Boneless",
+   "displayName": "Boneless",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2000,
+   "animationEndMs": 1900,
+   "action": "actions/boneless.bobj",
+   "props": []
+  },
+  {
+   "id": 3720280,
+   "slug": "bongo-cat",
+   "name": "Bongo Cat",
+   "displayName": "Bongo Cat",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 7900,
+   "animationEndMs": 7900,
+   "action": "actions/bongo-cat.bobj",
+   "props": []
+  },
+  {
+   "id": 5216291,
+   "slug": "bop",
+   "name": "Bop",
+   "displayName": "Bop",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 15050,
+   "animationEndMs": 5017,
+   "action": "actions/bop.bobj",
+   "props": []
+  },
+  {
+   "id": 3720262,
+   "slug": "bow",
+   "name": "Bow",
+   "displayName": "Bow",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2150,
+   "animationEndMs": 2150,
+   "action": "actions/bow.bobj",
+   "props": []
+  },
+  {
+   "id": 3720263,
+   "slug": "boy",
+   "name": "Boy",
+   "displayName": "Boy",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1450,
+   "animationEndMs": 1450,
+   "action": "actions/boy.bobj",
+   "props": []
+  },
+  {
+   "id": 4763678,
+   "slug": "break-dance",
+   "name": "Break Dance",
+   "displayName": "Break Dance",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 8250,
+   "animationEndMs": 8267,
+   "action": "actions/break-dance.bobj",
+   "props": []
+  },
+  {
+   "id": 3720279,
+   "slug": "breathtaking",
+   "name": "Breathtaking",
+   "displayName": "Breathtaking",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5100,
+   "animationEndMs": 5100,
+   "action": "actions/breathtaking.bobj",
+   "props": []
+  },
+  {
+   "id": 5342991,
+   "slug": "brewing",
+   "name": "Brewing",
+   "displayName": "Brewing",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 10000,
+   "animationEndMs": 10000,
+   "action": "actions/brewing.bobj",
+   "props": [
+    {
+     "file": "props/b5376f414c979c5e3fe49e6f56d2ad09e4ecb2b9.bobj",
+     "meshes": {
+      "cauldron": {
+       "texture": "sigma:textures/playermotion/16a7577dfed4c2dcf16f2828f007b52ac3c52afa.png",
+       "showAt": 0
+      }
+     }
+    },
+    {
+     "file": "props/c6d6536d1f18a2faf687cd324e725dfc9f1f7a89.bobj",
+     "meshes": {
+      "cauldron_stirrer": {
+       "texture": "sigma:textures/playermotion/16a7577dfed4c2dcf16f2828f007b52ac3c52afa.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 5147331,
+   "slug": "bubbles",
+   "name": "Bubbles",
+   "displayName": "Bubbles",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 10000,
+   "animationEndMs": 10000,
+   "action": "actions/bubbles.bobj",
+   "props": [
+    {
+     "file": "props/96d180c165b7618d73b65f1c76994b8df23c10c0.bobj",
+     "meshes": {
+      "bubble_bottle": {
+       "texture": "sigma:textures/playermotion/55abf27cc7e5a959d00cdaa6b2d400e485974c60.png",
+       "showAt": 0
+      }
+     }
+    },
+    {
+     "file": "props/ab15afd72d4544a30c333aa8cb0535abc5ec68da.bobj",
+     "meshes": {
+      "bubble_cap": {
+       "texture": "sigma:textures/playermotion/55abf27cc7e5a959d00cdaa6b2d400e485974c60.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 4763689,
+   "slug": "build-up",
+   "name": "Build Up",
+   "displayName": "Build Up",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 21150,
+   "animationEndMs": 21167,
+   "action": "actions/build-up.bobj",
+   "props": []
+  },
+  {
+   "id": 3720261,
+   "slug": "calculated",
+   "name": "Calculated",
+   "displayName": "Calculated",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1650,
+   "animationEndMs": 1650,
+   "action": "actions/calculated.bobj",
+   "props": []
+  },
+  {
+   "id": 5342990,
+   "slug": "candies",
+   "name": "Candies",
+   "displayName": "Candies",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5350,
+   "animationEndMs": 5333,
+   "action": "actions/candies.bobj",
+   "props": [
+    {
+     "file": "props/02f086131f5f0ff6d454e988720e6104d60cc81e.bobj",
+     "meshes": {
+      "candy_box": {
+       "texture": "sigma:textures/playermotion/3d18c53e8b28521e9b9a0d4a1dd8d686e2b8b746.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 5342989,
+   "slug": "candy-puke",
+   "name": "Candy Puke",
+   "displayName": "Candy Puke",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 9650,
+   "animationEndMs": 9667,
+   "action": "actions/candy-puke.bobj",
+   "props": []
+  },
+  {
+   "id": 3720260,
+   "slug": "chicken",
+   "name": "Chicken",
+   "displayName": "Chicken",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 950,
+   "animationEndMs": 900,
+   "action": "actions/chicken.bobj",
+   "props": []
+  },
+  {
+   "id": 6333805,
+   "slug": "chicken-wing",
+   "name": "Chicken Wing",
+   "displayName": "Chicken Wing",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 31500,
+   "animationEndMs": 10500,
+   "action": "actions/chicken-wing.bobj",
+   "props": []
+  },
+  {
+   "id": 6333776,
+   "slug": "christmas-gift",
+   "name": "Christmas Gift",
+   "displayName": "Christmas Gift",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 9150,
+   "animationEndMs": 9167,
+   "action": "actions/christmas-gift.bobj",
+   "props": [
+    {
+     "file": "props/267288a966fb78ab4b1155e33b51ebf532995314.bobj",
+     "meshes": {
+      "christmas_present": {
+       "texture": "sigma:textures/playermotion/37fae6d93bd96b5f0637576e76a50e9016ed0a0d.png",
+       "showAt": 0
+      }
+     }
+    },
+    {
+     "file": "props/8b4f6ea799d94fa3977720d4c2964dc079d7a026.bobj",
+     "meshes": {
+      "christmas_dog": {
+       "texture": "minecraft:textures/entity/wolf/wolf.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 6333772,
+   "slug": "christmas-tree",
+   "name": "Christmas Tree",
+   "displayName": "Christmas Tree",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 7750,
+   "animationEndMs": 7750,
+   "action": "actions/christmas-tree.bobj",
+   "props": [
+    {
+     "file": "props/267288a966fb78ab4b1155e33b51ebf532995314.bobj",
+     "meshes": {
+      "christmas_present": {
+       "texture": "sigma:textures/playermotion/37fae6d93bd96b5f0637576e76a50e9016ed0a0d.png",
+       "showAt": 0
+      }
+     }
+    },
+    {
+     "file": "props/d0ee0fd513b7c9351251b61c1b0feac774b3bf5d.bobj",
+     "meshes": {
+      "christmas_tree": {
+       "texture": "sigma:textures/playermotion/782df0e68477f9acb94d9df78a746f3a84e4f01b.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 3720259,
+   "slug": "clapping",
+   "name": "Clapping",
+   "displayName": "Clapping",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 750,
+   "animationEndMs": 700,
+   "action": "actions/clapping.bobj",
+   "props": []
+  },
+  {
+   "id": 3720258,
+   "slug": "club",
+   "name": "Club",
+   "displayName": "Club",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1000,
+   "animationEndMs": 1000,
+   "action": "actions/club.bobj",
+   "props": []
+  },
+  {
+   "id": 6333795,
+   "slug": "cobra-kick",
+   "name": "Cobra Kick",
+   "displayName": "Cobra Kick",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5000,
+   "animationEndMs": 5000,
+   "action": "actions/cobra-kick.bobj",
+   "props": []
+  },
+  {
+   "id": 5147340,
+   "slug": "cold",
+   "name": "Cold",
+   "displayName": "Cold",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 9100,
+   "animationEndMs": 9083,
+   "action": "actions/cold.bobj",
+   "props": []
+  },
+  {
+   "id": 3720257,
+   "slug": "confused",
+   "name": "Confused",
+   "displayName": "Confused",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 7000,
+   "animationEndMs": 7000,
+   "action": "actions/confused.bobj",
+   "props": []
+  },
+  {
+   "id": 3720256,
+   "slug": "crying",
+   "name": "Crying",
+   "displayName": "Crying",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1350,
+   "animationEndMs": 1300,
+   "action": "actions/crying.bobj",
+   "props": []
+  },
+  {
+   "id": 6333778,
+   "slug": "cup-of-joe",
+   "name": "Cup of Joe",
+   "displayName": "Cup of Joe",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 6650,
+   "animationEndMs": 6667,
+   "action": "actions/cup-of-joe.bobj",
+   "props": [
+    {
+     "file": "props/d500a44bf16aad49a2284fc48bda0b544577eca0.bobj",
+     "meshes": {
+      "christmas_cup": {
+       "texture": "sigma:textures/playermotion/1dc6a7711a73397907d31fb48d3683b85615b631.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 6701249,
+   "slug": "cupids-arrow",
+   "name": "Cupids Arrow",
+   "displayName": "Cupids Arrow",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 13200,
+   "animationEndMs": 13200,
+   "action": "actions/cupids-arrow.bobj",
+   "props": []
+  },
+  {
+   "id": 3720255,
+   "slug": "dab",
+   "name": "Dab",
+   "displayName": "Dab",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1150,
+   "animationEndMs": 1150,
+   "action": "actions/dab.bobj",
+   "props": []
+  },
+  {
+   "id": 6701243,
+   "slug": "dancing-domino",
+   "name": "Dancing Domino",
+   "displayName": "Dancin Domino",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 6300,
+   "animationEndMs": 6317,
+   "action": "actions/dancing-domino.bobj",
+   "props": []
+  },
+  {
+   "id": 3720270,
+   "slug": "disco-fever",
+   "name": "Disco Fever",
+   "displayName": "Disco Fever",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 8750,
+   "animationEndMs": 8750,
+   "action": "actions/disco-fever.bobj",
+   "props": []
+  },
+  {
+   "id": 3720278,
+   "slug": "disgusted",
+   "name": "Disgusted",
+   "displayName": "Disgusted",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 6650,
+   "animationEndMs": 6650,
+   "action": "actions/disgusted.bobj",
+   "props": []
+  },
+  {
+   "id": 4763691,
+   "slug": "dont-start-now",
+   "name": "Don't Start Now",
+   "displayName": "Don't Start Now",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 15600,
+   "animationEndMs": 15600,
+   "action": "actions/dont-start-now.bobj",
+   "props": []
+  },
+  {
+   "id": 5216292,
+   "slug": "drop-it",
+   "name": "Drop It",
+   "displayName": "Drop It",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 22250,
+   "animationEndMs": 7417,
+   "action": "actions/drop-it.bobj",
+   "props": []
+  },
+  {
+   "id": 6819463,
+   "slug": "drums",
+   "name": "Drums",
+   "displayName": "Drums",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 4400,
+   "animationEndMs": 4400,
+   "action": "actions/drums.bobj",
+   "props": [
+    {
+     "file": "props/02c2b9045b3f609c562ef431e4fc861971ba4751.bobj",
+     "meshes": {
+      "instruments_drums": {
+       "texture": "sigma:textures/playermotion/083f45b48029e64c7749577e16e21786c1ff64b2.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 4931958,
+   "slug": "earth",
+   "name": "Earth",
+   "displayName": "Avatar Earth",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 2900,
+   "animationEndMs": 2900,
+   "action": "actions/earth.bobj",
+   "props": []
+  },
+  {
+   "id": 3720269,
+   "slug": "electro-shuffle",
+   "name": "Electro Shuffle",
+   "displayName": "Electro Shuffle",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 8450,
+   "animationEndMs": 8400,
+   "action": "actions/electro-shuffle.bobj",
+   "props": []
+  },
+  {
+   "id": 6624918,
+   "slug": "evil-plan",
+   "name": "Evil Plan",
+   "displayName": "Evil Plan",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5850,
+   "animationEndMs": 5850,
+   "action": "actions/evil-plan.bobj",
+   "props": []
+  },
+  {
+   "id": 3720277,
+   "slug": "exhausted",
+   "name": "Exhausted",
+   "displayName": "Exhausted",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 11000,
+   "animationEndMs": 11000,
+   "action": "actions/exhausted.bobj",
+   "props": []
+  },
+  {
+   "id": 3720253,
+   "slug": "facepalm",
+   "name": "Facepalm",
+   "displayName": "Facepalm",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5200,
+   "animationEndMs": 5150,
+   "action": "actions/facepalm.bobj",
+   "props": []
+  },
+  {
+   "id": 7495220,
+   "slug": "fancy-footwork",
+   "name": "Fancy Footwork",
+   "displayName": "Fancy Footwork",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 4050,
+   "animationEndMs": 4067,
+   "action": "actions/fancy-footwork.bobj",
+   "props": [
+    {
+     "file": "props/d622e387aa9e348a2070056455bfbce40a1afdd5.bobj",
+     "meshes": {
+      "soccer_ball": {
+       "texture": "sigma:textures/playermotion/b10fae75909c7ab5398591b355c6db9b15028910.png",
+       "showAt": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 4931956,
+   "slug": "fire",
+   "name": "Fire",
+   "displayName": "Avatar Fire",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 4150,
+   "animationEndMs": 4167,
+   "action": "actions/fire.bobj",
+   "props": []
+  },
+  {
+   "id": 5147330,
+   "slug": "fireworks",
+   "name": "Fireworks",
+   "displayName": "Fireworks",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 9800,
+   "animationEndMs": 9833,
+   "action": "actions/fireworks.bobj",
+   "props": [
+    {
+     "file": "props/afcabb8d93f7f503f20f8849206ddcd0d02c00b9.bobj",
+     "meshes": {
+      "rocket": {
+       "texture": "sigma:textures/playermotion/1af71121b957ce5ea3a6829c4d3aef693526c95f.png",
+       "showAt": 0
+      }
+     }
+    },
+    {
+     "file": "props/9893ae5b1b7ecdbf2e8b99df343f27e1263c18dc.bobj",
+     "meshes": {
+      "rocket_support": {
+       "texture": "sigma:textures/playermotion/1af71121b957ce5ea3a6829c4d3aef693526c95f.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 3720252,
+   "slug": "fist",
+   "name": "Fist",
+   "displayName": "Fist",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2650,
+   "animationEndMs": 2650,
+   "action": "actions/fist.bobj",
+   "props": []
+  },
+  {
+   "id": 4763680,
+   "slug": "flippin-sexy",
+   "name": "Flippin' Sexy",
+   "displayName": "Flippin' Sexy",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 3550,
+   "animationEndMs": 3533,
+   "action": "actions/flippin-sexy.bobj",
+   "props": []
+  },
+  {
+   "id": 3720267,
+   "slug": "floss",
+   "name": "Floss",
+   "displayName": "Floss",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1600,
+   "animationEndMs": 1600,
+   "action": "actions/floss.bobj",
+   "props": []
+  },
+  {
+   "id": 3720286,
+   "slug": "free-flow",
+   "name": "Free Flow",
+   "displayName": "Free Flow",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 7900,
+   "animationEndMs": 7900,
+   "action": "actions/free-flow.bobj",
+   "props": []
+  },
+  {
+   "id": 3720291,
+   "slug": "fresh",
+   "name": "Fresh",
+   "displayName": "Fresh",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5050,
+   "animationEndMs": 5050,
+   "action": "actions/fresh.bobj",
+   "props": []
+  },
+  {
+   "id": 4494887,
+   "slug": "fright-funk",
+   "name": "Fright Funk",
+   "displayName": "Fright Funk",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 7500,
+   "animationEndMs": 7483,
+   "action": "actions/fright-funk.bobj",
+   "props": []
+  },
+  {
+   "id": 4763683,
+   "slug": "front-flip",
+   "name": "Front Flip",
+   "displayName": "Front Flip",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2500,
+   "animationEndMs": 2500,
+   "action": "actions/front-flip.bobj",
+   "props": []
+  },
+  {
+   "id": 3720282,
+   "slug": "gangnam-style",
+   "name": "Gangnam Style",
+   "displayName": "Gangnam Style",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 900,
+   "animationEndMs": 850,
+   "action": "actions/gangnam-style.bobj",
+   "props": []
+  },
+  {
+   "id": 3720284,
+   "slug": "get-funky",
+   "name": "Get Funky",
+   "displayName": "Get Funky",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 8600,
+   "animationEndMs": 8600,
+   "action": "actions/get-funky.bobj",
+   "props": []
+  },
+  {
+   "id": 5342988,
+   "slug": "ghost-hunters",
+   "name": "Ghost Hunters",
+   "displayName": "Ghost Busters",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 8500,
+   "animationEndMs": 8500,
+   "action": "actions/ghost-hunters.bobj",
+   "props": []
+  },
+  {
+   "id": 5342986,
+   "slug": "ghosts-in-the-keys",
+   "name": "Ghosts In The Keys",
+   "displayName": "Ghosts In The Keys",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 23650,
+   "animationEndMs": 23667,
+   "action": "actions/ghosts-in-the-keys.bobj",
+   "props": []
+  },
+  {
+   "id": 5216289,
+   "slug": "griddy",
+   "name": "Griddy",
+   "displayName": "Get Griddy",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 18200,
+   "animationEndMs": 6067,
+   "action": "actions/griddy.bobj",
+   "props": []
+  },
+  {
+   "id": 6819451,
+   "slug": "guitar",
+   "name": "Guitar",
+   "displayName": "Guitar",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 6000,
+   "animationEndMs": 6000,
+   "action": "actions/guitar.bobj",
+   "props": [
+    {
+     "file": "props/b6e119b242fc13588e2ed97a3d1ab6727279641a.bobj",
+     "meshes": {
+      "instruments_guitar": {
+       "texture": "sigma:textures/playermotion/aa36fa64453f2d8e2bf3a8752d33b8b42c2eccf8.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 3720283,
+   "slug": "gun-lean",
+   "name": "Gun Lean",
+   "displayName": "Gun Lean",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 7200,
+   "animationEndMs": 2200,
+   "action": "actions/gun-lean.bobj",
+   "props": []
+  },
+  {
+   "id": 6333809,
+   "slug": "head-spin",
+   "name": "Head Spin",
+   "displayName": "Head Spin",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 9250,
+   "animationEndMs": 3083,
+   "action": "actions/head-spin.bobj",
+   "props": []
+  },
+  {
+   "id": 7451512,
+   "slug": "high-cortisol",
+   "name": "High Cortisol",
+   "displayName": "High Cortisol Dance",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 3300,
+   "animationEndMs": 6633,
+   "action": "actions/high-cortisol.bobj",
+   "props": []
+  },
+  {
+   "id": 6333787,
+   "slug": "high-five",
+   "name": "High Five",
+   "displayName": "High Five",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2400,
+   "animationEndMs": 2400,
+   "action": "actions/high-five.bobj",
+   "props": []
+  },
+  {
+   "id": 4763677,
+   "slug": "hug",
+   "name": "Hug",
+   "displayName": "Hug",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5900,
+   "animationEndMs": 5867,
+   "action": "actions/hug.bobj",
+   "props": []
+  },
+  {
+   "id": 3720290,
+   "slug": "hype",
+   "name": "Hype",
+   "displayName": "Hype",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 3400,
+   "animationEndMs": 3400,
+   "action": "actions/hype.bobj",
+   "props": []
+  },
+  {
+   "id": 6333774,
+   "slug": "ice-skating",
+   "name": "Ice Skating",
+   "displayName": "Ice Skating",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 4000,
+   "animationEndMs": 4000,
+   "action": "actions/ice-skating.bobj",
+   "props": [
+    {
+     "file": "props/a681a1d8b69e36989ffb8522f667f2e822be86ce.bobj",
+     "meshes": {
+      "christmas_ice_skates": {
+       "texture": "sigma:textures/playermotion/d7bd21665be16183dec1ad09b7fedf089b37979d.png",
+       "showAt": 38
+      }
+     }
+    },
+    {
+     "file": "props/5f71820bee2b85006ae2d59fd54413d18bb5d220.bobj",
+     "meshes": {
+      "christmas_snow": {
+       "texture": "minecraft:textures/block/snow.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 6333775,
+   "slug": "iceberg",
+   "name": "Iceberg",
+   "displayName": "Iceberg",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 9300,
+   "animationEndMs": 9333,
+   "action": "actions/iceberg.bobj",
+   "props": [
+    {
+     "file": "props/2317c7094d4a1f94dabf8d8e0641a1f5066cb6c0.bobj",
+     "meshes": {
+      "christmas_ice": {
+       "texture": "minecraft:textures/block/packed_ice.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 3720266,
+   "slug": "infinite-dab",
+   "name": "Infinite Dab",
+   "displayName": "Infinite Dab",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 950,
+   "animationEndMs": 900,
+   "action": "actions/infinite-dab.bobj",
+   "props": []
+  },
+  {
+   "id": 5216294,
+   "slug": "jiggle",
+   "name": "Jiggle",
+   "displayName": "Jiggle",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 59750,
+   "animationEndMs": 19917,
+   "action": "actions/jiggle.bobj",
+   "props": []
+  },
+  {
+   "id": 6333777,
+   "slug": "jingle-bell",
+   "name": "Jingle Bell",
+   "displayName": "Jingle Bell",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 4400,
+   "animationEndMs": 4417,
+   "action": "actions/jingle-bell.bobj",
+   "props": [
+    {
+     "file": "props/f24415c34711edfde8edf77c8f65df1af75b4f91.bobj",
+     "meshes": {
+      "christmas_bell": {
+       "texture": "sigma:textures/playermotion/d931d13566da28f94347f5c290ae333d7c3df812.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 6333801,
+   "slug": "jumping-jacks",
+   "name": "Jumping Jacks",
+   "displayName": "Jumping Jacks",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 900,
+   "animationEndMs": 917,
+   "action": "actions/jumping-jacks.bobj",
+   "props": []
+  },
+  {
+   "id": 6819461,
+   "slug": "keyboard",
+   "name": "Keyboard",
+   "displayName": "Keys",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 5500,
+   "animationEndMs": 5500,
+   "action": "actions/keyboard.bobj",
+   "props": [
+    {
+     "file": "props/60f04c25e8385b0d1abc14c9e67a4a6b0f276899.bobj",
+     "meshes": {
+      "instruments_keys": {
+       "texture": "sigma:textures/playermotion/e56cc6a0180ec1637c4400a7841f4fdbf54f1dc6.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 7496632,
+   "slug": "kick-ups",
+   "name": "Kick Ups",
+   "displayName": "Kick Ups",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 9900,
+   "animationEndMs": 9900,
+   "action": "actions/kick-ups.bobj",
+   "props": [
+    {
+     "file": "props/d622e387aa9e348a2070056455bfbce40a1afdd5.bobj",
+     "meshes": {
+      "soccer_ball": {
+       "texture": "sigma:textures/playermotion/b10fae75909c7ab5398591b355c6db9b15028910.png",
+       "showAt": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 3720288,
+   "slug": "l-dance",
+   "name": "L Dance",
+   "displayName": "L Dance",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 800,
+   "animationEndMs": 800,
+   "action": "actions/l-dance.bobj",
+   "props": []
+  },
+  {
+   "id": 6701252,
+   "slug": "last-forever",
+   "name": "Last Forever",
+   "displayName": "Last Forever",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 11600,
+   "animationEndMs": 11633,
+   "action": "actions/last-forever.bobj",
+   "props": []
+  },
+  {
+   "id": 3720250,
+   "slug": "laughing",
+   "name": "Laughing",
+   "displayName": "Laughing",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 750,
+   "animationEndMs": 750,
+   "action": "actions/laughing.bobj",
+   "props": []
+  },
+  {
+   "id": 7822982,
+   "slug": "lookin-fresh",
+   "name": "Lookin Fresh",
+   "displayName": "Lookin Fresh",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5650,
+   "animationEndMs": 5633,
+   "action": "actions/lookin-fresh.bobj",
+   "props": []
+  },
+  {
+   "id": 7451521,
+   "slug": "low-cortisol",
+   "name": "Low Cortisol",
+   "displayName": "Low Cortisol Dance",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2300,
+   "animationEndMs": 4633,
+   "action": "actions/low-cortisol.bobj",
+   "props": []
+  },
+  {
+   "id": 6333788,
+   "slug": "macarena",
+   "name": "Macarena",
+   "displayName": "Macarena",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 9300,
+   "animationEndMs": 9300,
+   "action": "actions/macarena.bobj",
+   "props": []
+  },
+  {
+   "id": 4494886,
+   "slug": "make-it-rain",
+   "name": "Make It Rain",
+   "displayName": "Make It Rain",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 4400,
+   "animationEndMs": 4383,
+   "action": "actions/make-it-rain.bobj",
+   "props": []
+  },
+  {
+   "id": 6701253,
+   "slug": "make-waves",
+   "name": "Make Waves",
+   "displayName": "Make Waves",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 14900,
+   "animationEndMs": 14933,
+   "action": "actions/make-waves.bobj",
+   "props": []
+  },
+  {
+   "id": 4763685,
+   "slug": "mall-dance",
+   "name": "Mall Dance",
+   "displayName": "Mall Dance",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5450,
+   "animationEndMs": 5450,
+   "action": "actions/mall-dance.bobj",
+   "props": []
+  },
+  {
+   "id": 5342984,
+   "slug": "monster-mash",
+   "name": "Monster Mash",
+   "displayName": "Monster Mash",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 40500,
+   "animationEndMs": 40500,
+   "action": "actions/monster-mash.bobj",
+   "props": []
+  },
+  {
+   "id": 6333792,
+   "slug": "moonwalk",
+   "name": "Moonwalk",
+   "displayName": "Moonwalk",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1000,
+   "animationEndMs": 1000,
+   "action": "actions/moonwalk.bobj",
+   "props": []
+  },
+  {
+   "id": 3892090,
+   "slug": "naruto-run",
+   "name": "Naruto Run",
+   "displayName": "Naruto Run",
+   "author": "LostHer",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1500,
+   "animationEndMs": 1050,
+   "action": "actions/naruto-run.bobj",
+   "props": []
+  },
+  {
+   "id": 3720249,
+   "slug": "no",
+   "name": "No",
+   "displayName": "No",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1900,
+   "animationEndMs": 1500,
+   "action": "actions/no.bobj",
+   "props": []
+  },
+  {
+   "id": 6333793,
+   "slug": "old-school",
+   "name": "Old School",
+   "displayName": "Old School",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 3850,
+   "animationEndMs": 3867,
+   "action": "actions/old-school.bobj",
+   "props": []
+  },
+  {
+   "id": 3720265,
+   "slug": "orange-justice",
+   "name": "Orange Justice",
+   "displayName": "Orange Justice",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 6500,
+   "animationEndMs": 6450,
+   "action": "actions/orange-justice.bobj",
+   "props": []
+  },
+  {
+   "id": 4763692,
+   "slug": "outwest",
+   "name": "Outwest",
+   "displayName": "Outwest",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 6850,
+   "animationEndMs": 6833,
+   "action": "actions/outwest.bobj",
+   "props": []
+  },
+  {
+   "id": 5342983,
+   "slug": "pandoras-box",
+   "name": "Pandora's Box",
+   "displayName": "Pandora's Box",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 12000,
+   "animationEndMs": 12000,
+   "action": "actions/pandoras-box.bobj",
+   "props": [
+    {
+     "file": "props/3cb072a6eaac3b38558a165773600ac0b8a3058a.bobj",
+     "meshes": {
+      "pandora_box": {
+       "texture": "sigma:textures/playermotion/8e7c88d8c5ab4a214d172e4eb80e0986353a15f4.png",
+       "showAt": 0
+      }
+     }
+    },
+    {
+     "file": "props/65f1960d434bd1adf4aaf4cbf278e9ce8a2a1558.bobj",
+     "meshes": {
+      "pandora_box_lid": {
+       "texture": "sigma:textures/playermotion/8e7c88d8c5ab4a214d172e4eb80e0986353a15f4.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 6333806,
+   "slug": "party-animal",
+   "name": "Party Animal",
+   "displayName": "Party Animal",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 22700,
+   "animationEndMs": 7567,
+   "action": "actions/party-animal.bobj",
+   "props": []
+  },
+  {
+   "id": 3720248,
+   "slug": "pointing",
+   "name": "Pointing",
+   "displayName": "Pointing",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1650,
+   "animationEndMs": 1650,
+   "action": "actions/pointing.bobj",
+   "props": []
+  },
+  {
+   "id": 6624917,
+   "slug": "pollo",
+   "name": "Pollo",
+   "displayName": "Pollo",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 4950,
+   "animationEndMs": 4950,
+   "action": "actions/pollo.bobj",
+   "props": []
+  },
+  {
+   "id": 6333804,
+   "slug": "pon",
+   "name": "Pon",
+   "displayName": "Pon",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 22400,
+   "animationEndMs": 7467,
+   "action": "actions/pon.bobj",
+   "props": []
+  },
+  {
+   "id": 3720246,
+   "slug": "popcorn",
+   "name": "Popcorn",
+   "displayName": "Popcorn",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5100,
+   "animationEndMs": 5100,
+   "action": "actions/popcorn.bobj",
+   "props": []
+  },
+  {
+   "id": 6333783,
+   "slug": "possessed",
+   "name": "Possessed",
+   "displayName": "Possessed",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 6000,
+   "animationEndMs": 6000,
+   "action": "actions/possessed.bobj",
+   "props": []
+  },
+  {
+   "id": 6333797,
+   "slug": "power",
+   "name": "Power",
+   "displayName": "Power",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2500,
+   "animationEndMs": 2500,
+   "action": "actions/power.bobj",
+   "props": []
+  },
+  {
+   "id": 4763681,
+   "slug": "proposal",
+   "name": "Proposal",
+   "displayName": "Proposal",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 10000,
+   "animationEndMs": 10000,
+   "action": "actions/proposal.bobj",
+   "props": []
+  },
+  {
+   "id": 6333802,
+   "slug": "pull-ups",
+   "name": "Pull Ups",
+   "displayName": "Pull Ups",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 8150,
+   "animationEndMs": 8167,
+   "action": "actions/pull-ups.bobj",
+   "props": [
+    {
+     "file": "props/e1c94ff1e9660733224d50d57b633b3b4e4ee8a3.bobj",
+     "meshes": {
+      "pull_up_bar": {
+       "texture": "sigma:textures/playermotion/dde23792b39232dd18bae45c9c965501afa4ac5d.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 6333779,
+   "slug": "pumpernickel",
+   "name": "Pumpernickel",
+   "displayName": "Pumpernickel",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 3350,
+   "animationEndMs": 3350,
+   "action": "actions/pumpernickel.bobj",
+   "props": []
+  },
+  {
+   "id": 6333790,
+   "slug": "pumpkin-head",
+   "name": "Pumpkin Head",
+   "displayName": "Pumpkin Head",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 8000,
+   "animationEndMs": 8000,
+   "action": "actions/pumpkin-head.bobj",
+   "props": [
+    {
+     "file": "props/2186ddfe7416b471f705bd0377a65d26d17bdf28.bobj",
+     "meshes": {
+      "pumpkin_head": {
+       "texture": "sigma:textures/playermotion/d57435203b12709ce3c131e3426bbdf7d49053f4.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 3720276,
+   "slug": "punch",
+   "name": "Punch",
+   "displayName": "Punch",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1900,
+   "animationEndMs": 1900,
+   "action": "actions/punch.bobj",
+   "props": []
+  },
+  {
+   "id": 3720245,
+   "slug": "pure-salt",
+   "name": "Pure Salt",
+   "displayName": "Pure Salt",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5200,
+   "animationEndMs": 5150,
+   "action": "actions/pure-salt.bobj",
+   "props": []
+  },
+  {
+   "id": 6333803,
+   "slug": "push-ups",
+   "name": "Push Ups",
+   "displayName": "Push Ups",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 7500,
+   "animationEndMs": 7500,
+   "action": "actions/push-ups.bobj",
+   "props": []
+  },
+  {
+   "id": 5147339,
+   "slug": "rainbow",
+   "name": "Rainbow",
+   "displayName": "Rainbow",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 4650,
+   "animationEndMs": 4667,
+   "action": "actions/rainbow.bobj",
+   "props": []
+  },
+  {
+   "id": 6624922,
+   "slug": "rebellious",
+   "name": "Rebellious",
+   "displayName": "Rebellious",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 9600,
+   "animationEndMs": 9600,
+   "action": "actions/rebellious.bobj",
+   "props": []
+  },
+  {
+   "id": 6333769,
+   "slug": "reindeer",
+   "name": "Reindeer",
+   "displayName": "Reindeer",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 6550,
+   "animationEndMs": 6583,
+   "action": "actions/reindeer.bobj",
+   "props": [
+    {
+     "file": "props/616904dc9d0b71ea9c7576530ad930f84e6bb7ce.bobj",
+     "meshes": {
+      "christmas_reindeer": {
+       "texture": "sigma:textures/playermotion/ab33dd831527943c75b5e8e11a4c83fe99859ca1.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 4494884,
+   "slug": "renegade",
+   "name": "Renegade",
+   "displayName": "Renegade",
+   "author": "Acacia",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 13300,
+   "animationEndMs": 13300,
+   "action": "actions/renegade.bobj",
+   "props": []
+  },
+  {
+   "id": 5216295,
+   "slug": "rick",
+   "name": "Rick",
+   "displayName": "Rick",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 29100,
+   "animationEndMs": 8367,
+   "action": "actions/rick.bobj",
+   "props": []
+  },
+  {
+   "id": 5147337,
+   "slug": "rock-paper-scissors",
+   "name": "Rock, Paper, Scissors",
+   "displayName": "Rock Paper Scissors",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 3000,
+   "animationEndMs": 3000,
+   "action": "actions/rock-paper-scissors.bobj",
+   "props": []
+  },
+  {
+   "id": 6333808,
+   "slug": "rockstar",
+   "name": "Rockstar",
+   "displayName": "Rockstar",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 32000,
+   "animationEndMs": 10667,
+   "action": "actions/rockstar.bobj",
+   "props": []
+  },
+  {
+   "id": 4494888,
+   "slug": "rollie",
+   "name": "Rollie",
+   "displayName": "Rollie",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 13250,
+   "animationEndMs": 13233,
+   "action": "actions/rollie.bobj",
+   "props": []
+  },
+  {
+   "id": 3720281,
+   "slug": "salute",
+   "name": "Salute",
+   "displayName": "Salute",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2500,
+   "animationEndMs": 2500,
+   "action": "actions/salute.bobj",
+   "props": []
+  },
+  {
+   "id": 4494883,
+   "slug": "savage",
+   "name": "Savage",
+   "displayName": "Savage",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 11400,
+   "animationEndMs": 11417,
+   "action": "actions/savage.bobj",
+   "props": []
+  },
+  {
+   "id": 6819457,
+   "slug": "saxophone",
+   "name": "Saxophone",
+   "displayName": "Saxophone",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 7350,
+   "animationEndMs": 7367,
+   "action": "actions/saxophone.bobj",
+   "props": [
+    {
+     "file": "props/5ba65b3fb91beca02581169d50cfb421520d7208.bobj",
+     "meshes": {
+      "instruments_saxophone": {
+       "texture": "sigma:textures/playermotion/2181d8ecf46c0793b344a223690b289e0f1ead68.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 4494880,
+   "slug": "say-so",
+   "name": "Say So",
+   "displayName": "Say So",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 8600,
+   "animationEndMs": 8583,
+   "action": "actions/say-so.bobj",
+   "props": []
+  },
+  {
+   "id": 7365827,
+   "slug": "scuba",
+   "name": "Scuba",
+   "displayName": "Scuba",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2300,
+   "animationEndMs": 2300,
+   "action": "actions/scuba.bobj",
+   "props": []
+  },
+  {
+   "id": 3720285,
+   "slug": "shimmer",
+   "name": "Shimmer",
+   "displayName": "Shimmer",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 7800,
+   "animationEndMs": 7750,
+   "action": "actions/shimmer.bobj",
+   "props": []
+  },
+  {
+   "id": 6624923,
+   "slug": "shimmy-wiggle",
+   "name": "Shimmy Wiggle",
+   "displayName": "Shimmy Wiggle",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1750,
+   "animationEndMs": 1750,
+   "action": "actions/shimmy-wiggle.bobj",
+   "props": []
+  },
+  {
+   "id": 3720244,
+   "slug": "shrug",
+   "name": "Shrug",
+   "displayName": "Shrug",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2500,
+   "animationEndMs": 2500,
+   "action": "actions/shrug.bobj",
+   "props": []
+  },
+  {
+   "id": 6624925,
+   "slug": "side-shuffle",
+   "name": "Side Shuffle",
+   "displayName": "Side Shuffle",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 900,
+   "animationEndMs": 900,
+   "action": "actions/side-shuffle.bobj",
+   "props": []
+  },
+  {
+   "id": 6333794,
+   "slug": "siuu",
+   "name": "Siuu",
+   "displayName": "SIUU",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1550,
+   "animationEndMs": 1583,
+   "action": "actions/siuu.bobj",
+   "props": []
+  },
+  {
+   "id": 6333791,
+   "slug": "skeleton-shake",
+   "name": "Skeleton Shake",
+   "displayName": "Skeleton Shake",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 850,
+   "animationEndMs": 850,
+   "action": "actions/skeleton-shake.bobj",
+   "props": []
+  },
+  {
+   "id": 3720264,
+   "slug": "skibidi",
+   "name": "Skibidi",
+   "displayName": "Skibidi",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 800,
+   "animationEndMs": 800,
+   "action": "actions/skibidi.bobj",
+   "props": []
+  },
+  {
+   "id": 3720355,
+   "slug": "slap",
+   "name": "Slap",
+   "displayName": "Bitchslap",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 3350,
+   "animationEndMs": 3300,
+   "action": "actions/slap.bobj",
+   "props": []
+  },
+  {
+   "id": 6333773,
+   "slug": "sled",
+   "name": "Sled",
+   "displayName": "Sled",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 9800,
+   "animationEndMs": 9833,
+   "action": "actions/sled.bobj",
+   "props": [
+    {
+     "file": "props/c4927a11764ec980635584c678f68838b584104d.bobj",
+     "meshes": {
+      "christmas_sled": {
+       "texture": "sigma:textures/playermotion/ae6f694ae25fc43af4b6af0eade9a76170effb8b.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 3720275,
+   "slug": "sneeze",
+   "name": "Sneeze",
+   "displayName": "Sneeze",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 6650,
+   "animationEndMs": 6650,
+   "action": "actions/sneeze.bobj",
+   "props": []
+  },
+  {
+   "id": 6333771,
+   "slug": "snowball-fight",
+   "name": "Snowball Fight",
+   "displayName": "Snowball Fight",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 4650,
+   "animationEndMs": 4667,
+   "action": "actions/snowball-fight.bobj",
+   "props": [
+    {
+     "file": "props/a903b80a580468a7ba062b68a5d8b2ec6da197a8.bobj",
+     "meshes": {
+      "christmas_snowballs": {
+       "texture": "minecraft:textures/block/snow.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 6333770,
+   "slug": "snowman",
+   "name": "Snowman",
+   "displayName": "Snowman",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 21550,
+   "animationEndMs": 21583,
+   "action": "actions/snowman.bobj",
+   "props": [
+    {
+     "file": "props/ef01176d7b5104d2bb60b1d5058c5e6eabc0267b.bobj",
+     "meshes": {
+      "christmas_snowman": {
+       "texture": "sigma:textures/playermotion/f58cdda4df3d157c3c20ef610b07920fe207ca96.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 5147332,
+   "slug": "sparkle",
+   "name": "Sparkle",
+   "displayName": "Sparkles",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2500,
+   "animationEndMs": 4000,
+   "action": "actions/sparkle.bobj",
+   "props": []
+  },
+  {
+   "id": 5147335,
+   "slug": "spit",
+   "name": "Spit",
+   "displayName": "Spit",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 3000,
+   "animationEndMs": 3000,
+   "action": "actions/spit.bobj",
+   "props": []
+  },
+  {
+   "id": 6333782,
+   "slug": "spooky-scary-skeleton",
+   "name": "Spooky Scary Skeleton",
+   "displayName": "Spooky Scary Skeletons",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1800,
+   "animationEndMs": 1800,
+   "action": "actions/spooky-scary-skeleton.bobj",
+   "props": []
+  },
+  {
+   "id": 6624926,
+   "slug": "squabble",
+   "name": "Squabble",
+   "displayName": "Squabble",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2300,
+   "animationEndMs": 2300,
+   "action": "actions/squabble.bobj",
+   "props": []
+  },
+  {
+   "id": 3720289,
+   "slug": "squat-kick",
+   "name": "Squat Kick",
+   "displayName": "Squat Kick",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 11600,
+   "animationEndMs": 11550,
+   "action": "actions/squat-kick.bobj",
+   "props": []
+  },
+  {
+   "id": 6819469,
+   "slug": "sturdy",
+   "name": "Sturdy",
+   "displayName": "Sturdy",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 7600,
+   "animationEndMs": 7600,
+   "action": "actions/sturdy.bobj",
+   "props": []
+  },
+  {
+   "id": 4494879,
+   "slug": "superhero-landing",
+   "name": "Superhero Landing",
+   "displayName": "Superhero Landing",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 3450,
+   "animationEndMs": 3450,
+   "action": "actions/superhero-landing.bobj",
+   "props": []
+  },
+  {
+   "id": 6624927,
+   "slug": "surfin-bird",
+   "name": "Surfin Bird",
+   "displayName": "Surfin Bird",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 7200,
+   "animationEndMs": 7233,
+   "action": "actions/surfin-bird.bobj",
+   "props": []
+  },
+  {
+   "id": 5342985,
+   "slug": "survive",
+   "name": "Survive",
+   "displayName": "I Will Survive",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 35000,
+   "animationEndMs": 35000,
+   "action": "actions/survive.bobj",
+   "props": []
+  },
+  {
+   "id": 3720243,
+   "slug": "t-pose",
+   "name": "T Pose",
+   "displayName": "T Pose",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 4000,
+   "animationEndMs": 4000,
+   "action": "actions/t-pose.bobj",
+   "props": []
+  },
+  {
+   "id": 6333789,
+   "slug": "the-robot",
+   "name": "The Robot",
+   "displayName": "Robot",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 9800,
+   "animationEndMs": 9800,
+   "action": "actions/the-robot.bobj",
+   "props": []
+  },
+  {
+   "id": 3720242,
+   "slug": "thinking",
+   "name": "Thinking",
+   "displayName": "Thinking",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5000,
+   "animationEndMs": 5000,
+   "action": "actions/thinking.bobj",
+   "props": []
+  },
+  {
+   "id": 3720274,
+   "slug": "threatening",
+   "name": "Threatening",
+   "displayName": "Threatening",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2300,
+   "animationEndMs": 2300,
+   "action": "actions/threatening.bobj",
+   "props": []
+  },
+  {
+   "id": 3720287,
+   "slug": "tidy",
+   "name": "Tidy",
+   "displayName": "Tidy",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5200,
+   "animationEndMs": 5150,
+   "action": "actions/tidy.bobj",
+   "props": []
+  },
+  {
+   "id": 4494885,
+   "slug": "toosie-slide",
+   "name": "Toosie Slide",
+   "displayName": "Toosie Slide",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5850,
+   "animationEndMs": 5833,
+   "action": "actions/toosie-slide.bobj",
+   "props": []
+  },
+  {
+   "id": 5342982,
+   "slug": "trick-or-treat",
+   "name": "Trick or Treat",
+   "displayName": "Trick or Treat",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 6100,
+   "animationEndMs": 6083,
+   "action": "actions/trick-or-treat.bobj",
+   "props": [
+    {
+     "file": "props/02f086131f5f0ff6d454e988720e6104d60cc81e.bobj",
+     "meshes": {
+      "candy_box": {
+       "texture": "sigma:textures/playermotion/3d18c53e8b28521e9b9a0d4a1dd8d686e2b8b746.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 6333796,
+   "slug": "trinity-kick",
+   "name": "Trinity Kick",
+   "displayName": "Trinity Kick",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5000,
+   "animationEndMs": 5000,
+   "action": "actions/trinity-kick.bobj",
+   "props": []
+  },
+  {
+   "id": 6819454,
+   "slug": "trombone",
+   "name": "Trombone",
+   "displayName": "Trombone",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 6150,
+   "animationEndMs": 6150,
+   "action": "actions/trombone.bobj",
+   "props": [
+    {
+     "file": "props/fe73d35af7dfeef5e8eb0830c3a5284364ec9513.bobj",
+     "meshes": {
+      "instruments_trombone": {
+       "texture": "sigma:textures/playermotion/cb0803d5cd4fb434712da19d2a8fb682b4e528dc.png",
+       "showAt": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 6333798,
+   "slug": "tubbo-spinning-boat",
+   "name": "Tubbo Spinning Boat",
+   "displayName": "Spinning Boat",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 8900,
+   "animationEndMs": 8917,
+   "action": "actions/tubbo-spinning-boat.bobj",
+   "props": [
+    {
+     "file": "props/39b3e9aefa5f353264de2f886428775820a3a0cf.bobj",
+     "meshes": {
+      "oak_boat": {
+       "texture": "sigma:textures/playermotion/f6ee8bc20fed01cb2086edf455195bed09cba00b.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 3720241,
+   "slug": "twerk",
+   "name": "Twerk",
+   "displayName": "Twerk",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 700,
+   "animationEndMs": 650,
+   "action": "actions/twerk.bobj",
+   "props": []
+  },
+  {
+   "id": 5342981,
+   "slug": "vampire",
+   "name": "Vampire",
+   "displayName": "Vampire",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 10500,
+   "animationEndMs": 10500,
+   "action": "actions/vampire.bobj",
+   "props": [
+    {
+     "file": "props/59003d0be3c4a619ed943042d244982bdf0a7fb9.bobj",
+     "meshes": {
+      "coffin": {
+       "texture": "sigma:textures/playermotion/e0a7adf006c02a7987cc0e0e01353ad251629862.png",
+       "showAt": 0
+      }
+     }
+    },
+    {
+     "file": "props/4e757ec3be154efba251357690db50dcf2897fdf.bobj",
+     "meshes": {
+      "coffin_lid": {
+       "texture": "sigma:textures/playermotion/e0a7adf006c02a7987cc0e0e01353ad251629862.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 6624928,
+   "slug": "walkin-pretty",
+   "name": "Walkin Pretty",
+   "displayName": "Walkin Pretty",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 5300,
+   "animationEndMs": 5333,
+   "action": "actions/walkin-pretty.bobj",
+   "props": []
+  },
+  {
+   "id": 6333781,
+   "slug": "wand",
+   "name": "Wand",
+   "displayName": "Wand",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 4650,
+   "animationEndMs": 4667,
+   "action": "actions/wand.bobj",
+   "props": [
+    {
+     "file": "props/4bb22455e3bba5eb6d9aa40a5850680884953b97.bobj",
+     "meshes": {
+      "wand": {
+       "texture": "sigma:textures/playermotion/2269af5ee695aac8d41a9a48f06d7ee70a2d5169.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 4931957,
+   "slug": "water",
+   "name": "Water",
+   "displayName": "Avatar Water",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": true,
+   "renderCloak": false,
+   "durationMs": 3450,
+   "animationEndMs": 3450,
+   "action": "actions/water.bobj",
+   "props": []
+  },
+  {
+   "id": 3720240,
+   "slug": "wave",
+   "name": "Wave",
+   "displayName": "Wave",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2000,
+   "animationEndMs": 1900,
+   "action": "actions/wave.bobj",
+   "props": []
+  },
+  {
+   "id": 6333780,
+   "slug": "wednesday",
+   "name": "Wednesday",
+   "displayName": "Wednesday",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 7300,
+   "animationEndMs": 7333,
+   "action": "actions/wednesday.bobj",
+   "props": []
+  },
+  {
+   "id": 7580371,
+   "slug": "where-she-at",
+   "name": "Where She At",
+   "displayName": "Where She At",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 4000,
+   "animationEndMs": 4000,
+   "action": "actions/where-she-at.bobj",
+   "props": []
+  },
+  {
+   "id": 4494882,
+   "slug": "whip-nae-nae",
+   "name": "Whip & Nae Nae",
+   "displayName": "Whip and Nae Nae",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 7000,
+   "animationEndMs": 7000,
+   "action": "actions/whip-nae-nae.bobj",
+   "props": []
+  },
+  {
+   "id": 5342980,
+   "slug": "witch-flight",
+   "name": "Witch Flight",
+   "displayName": "Witch Flight",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 12100,
+   "animationEndMs": 12083,
+   "action": "actions/witch-flight.bobj",
+   "props": [
+    {
+     "file": "props/073fa5ebfe6188a26686ea9decc0e8c2f438b914.bobj",
+     "meshes": {
+      "broom": {
+       "texture": "sigma:textures/playermotion/89cf99f68ad822538651aa0a43799c7c1bb80462.png",
+       "showAt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 3720273,
+   "slug": "woah",
+   "name": "Woah",
+   "displayName": "Woah",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 2200,
+   "animationEndMs": 2200,
+   "action": "actions/woah.bobj",
+   "props": []
+  },
+  {
+   "id": 3720238,
+   "slug": "yes",
+   "name": "Yes",
+   "displayName": "Yes",
+   "author": "McHorse",
+   "looping": false,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1150,
+   "animationEndMs": 1150,
+   "action": "actions/yes.bobj",
+   "props": []
+  },
+  {
+   "id": 5342979,
+   "slug": "zombie-walk",
+   "name": "Zombie Walk",
+   "displayName": "Zombie Walk",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 1350,
+   "animationEndMs": 1333,
+   "action": "actions/zombie-walk.bobj",
+   "props": []
+  },
+  {
+   "id": 6333784,
+   "slug": "zombie-walk-2023",
+   "name": "Zombie Walk (2023)",
+   "displayName": "Zombie Walk v2",
+   "author": "McHorse",
+   "looping": true,
+   "stopOnMove": false,
+   "renderCloak": false,
+   "durationMs": 3000,
+   "animationEndMs": 3000,
+   "action": "actions/zombie-walk-2023.bobj",
+   "props": []
+  }
+ ]
+}

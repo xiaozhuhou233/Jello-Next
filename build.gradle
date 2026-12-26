@@ -1,0 +1,230 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+    maven { url = uri("gradle/local-repo") }
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content {
+            includeGroup "maven.modrinth"
+        }
+    }
+    maven {
+        name = "ViaVersion"
+        url = "https://repo.viaversion.com"
+        content {
+            includeGroup "com.viaversion"
+        }
+    }
+}
+
+loom {
+    accessWidenerPath = file("src/main/resources/sigma-remake.accesswidener")
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+    modImplementation include("dev.firstdark.discordrpc:discord-rpc:1.0.3")
+    modImplementation include('javazoom:jlayer:1.0.1')
+    modImplementation include('com.jfposton.ytdlp:yt-dlp-java:1.0.1')
+    modImplementation include('net.sourceforge.jaad:jaad:1.0.2')
+
+    implementation include("org.apache.httpcomponents:httpclient:4.5.14")
+    implementation include("org.apache.httpcomponents:httpcore:4.4.16")
+    implementation include("commons-logging:commons-logging:1.2")
+
+    modCompileOnly("com.viaversion:viafabricplus-api:4.4.15") { transitive = false }
+    compileOnly("com.viaversion:viaversion-api:5.12.2")
+    testCompileOnly("com.viaversion:viaversion-api:5.12.2")
+    modRuntimeOnly("maven.modrinth:viafabricplus:4.4.15")
+    include("maven.modrinth:viafabricplus:4.4.15")
+
+    compileOnly("org.projectlombok:lombok:1.18.46")
+    annotationProcessor("org.projectlombok:lombok:1.18.46")
+}
+
+processResources {
+	inputs.property "version", project.version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": inputs.properties.version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = "UTF-8"
+    it.options.release = 21
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+	inputs.property "archivesName", project.base.archivesName
+
+	from("LICENSE") {
+		rename { "${it}_${inputs.properties.archivesName}"}
+	}
+}
+
+tasks.withType(Test).configureEach {
+	failOnNoDiscoveredTests = false
+}
+
+tasks.register('runYoutubeUtilsTest', JavaExec) {
+	enableAssertions = true
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'io.github.sst.remake.util.http.YoutubeUtilsTest'
+}
+
+tasks.register('runYoutubeSearchTest', JavaExec) {
+	enableAssertions = true
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'io.github.sst.remake.util.http.YoutubeSearchTest'
+}
+
+tasks.register('runYoutubeVideoIdTest', JavaExec) {
+	enableAssertions = true
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'io.github.sst.remake.util.http.YoutubeVideoIdTest'
+}
+
+tasks.register('runAllYoutubeTests') {
+	dependsOn runYoutubeUtilsTest, runYoutubeSearchTest, runYoutubeVideoIdTest
+}
+
+tasks.register('runYoutubePlaylistVerify', JavaExec) {
+	enableAssertions = true
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'io.github.sst.remake.util.http.YoutubePlaylistVerify'
+}
+
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			artifactId = project.archives_base_name
+			from components.java
+		}
+	}
+
+	repositories {
+	}
+}
+
+
+if (project.hasProperty("smoke")) {
+    loom.runs.client.runDir = "build/smoke"
+    tasks.named("runClient") {
+        dependsOn testClasses
+        classpath += sourceSets.test.output
+        jvmArgs "-Djello.disableRpc=true", "-Djello.disableMusicDownload=true"
+        args "--width", "1280", "--height", "720"
+    }
+}
+
+// A separate test mod exercises the remapped client without adding test code to the release.
+def smokeJar = tasks.register("smokeJar", Jar) {
+    from sourceSets.test.output
+    include "fabric.mod.json", "io/github/sst/remake/smoke/**"
+    archiveClassifier = "smoke-dev"
+    destinationDirectory = layout.buildDirectory.dir("smoke-mod")
+}
+def remapSmokeJar = tasks.register("remapSmokeJar", net.fabricmc.loom.task.RemapJarTask) {
+    inputFile = smokeJar.flatMap { it.archiveFile }
+    addNestedDependencies = false
+    archiveClassifier = "smoke"
+    destinationDirectory = layout.buildDirectory.dir("smoke-mod")
+}
+tasks.register("productionSmoke", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    mods.from(remapSmokeJar)
+    runDir = layout.buildDirectory.dir(project.hasProperty("menuSmoke") ? "menu-smoke" : "production-smoke")
+    if (project.hasProperty("menuSmoke")) jvmArgs.add("-Djello.menuSmoke=true")
+    if (project.hasProperty("monetSmoke")) {
+        runDir = layout.buildDirectory.dir("monet-smoke")
+        jvmArgs.add("-Djello.monetSmoke=true")
+    }
+    if (project.hasProperty("playerMotionSmoke")) {
+        runDir = layout.buildDirectory.dir("playermotion-smoke")
+        jvmArgs.add("-Djello.playerMotionSmoke=true")
+    }
+    if (project.hasProperty("cosmeticSmoke")) {
+        runDir = layout.buildDirectory.dir("cosmetic-smoke")
+        jvmArgs.add("-Djello.cosmeticSmoke=true")
+    }
+    if (project.hasProperty("mvpSmoke")) {
+        runDir = layout.buildDirectory.dir("mvp-smoke")
+        jvmArgs.add("-Djello.mvpSmoke=true")
+    }
+    jvmArgs.addAll("-Djello.disableRpc=true", "-Djello.disableMusicDownload=true")
+    programArgs.addAll("--width", "1280", "--height", "720")
+    outputs.upToDateWhen { false }
+}
+
+tasks.register('runSpotifyTest', JavaExec) {
+    enableAssertions = true
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.sst.remake.util.spotify.SpotifyTest'
+    if (project.hasProperty('spotifyReadOnly')) args 'read-only'
+}
+
+// Run the actual remapped mod without the smoke-test driver. Keep saves outside build/.
+tasks.register('launchJello', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    group = 'application'
+    description = 'Build and launch Jello in the local run directory.'
+    dependsOn tasks.named('build')
+    runDir = layout.projectDirectory.dir('run')
+    programArgs.addAll('--width', '1280', '--height', '720')
+    if (project.hasProperty('monetGarden')) {
+        programArgs.addAll('--quickPlaySingleplayer', 'Monet Garden')
+        jvmArgs.add('-Djello.monetGarden=true')
+    }
+    if (!project.hasProperty('withDiscord')) jvmArgs.add('-Djello.disableRpc=true')
+    if (!project.hasProperty('withMusicTools')) jvmArgs.add('-Djello.disableMusicDownload=true')
+    outputs.upToDateWhen { false }
+}
+
+tasks.register('runSpotifySpectrumTest', JavaExec) {
+    enableAssertions = true
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.sst.remake.util.spotify.SpotifySpectrumTest'
+    if (project.hasProperty('spotifyReadOnly')) args 'read-only'
+}
+
+tasks.register('runMonetTest', JavaExec) {
+    enableAssertions = true
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.sst.remake.util.monet.PaletteTest'
+}
+
+tasks.register('runPlayerMotionTest', JavaExec) {
+    enableAssertions = true
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.sst.remake.util.playermotion.PlayerMotionTest'
+}
+
+tasks.register('runCosmeticTest', JavaExec) {
+    enableAssertions = true
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.sst.remake.util.cosmetics.CosmeticTest'
+}
+
+tasks.register('runMonetProof', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.sst.remake.util.monet.PaletteProof'
+    mustRunAfter 'productionSmoke'
+}

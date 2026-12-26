@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "sigma",
+  "version": "${version}",
+  "name": "Jello for Sigma",
+  "description": "Jello client UI and modules for Fabric 1.21.11.",
+  "authors": [
+    "Sigma Skidder Team"
+  ],
+  "contact": {
+    "homepage": "https://sigmaclient.cloud/",
+    "sources": "https://codeberg.org/Sigma-Skidder-Team/SigmaRemake"
+  },
+  "icon": "assets/sigma/icon.png",
+  "environment": "client",
+  "accessWidener": "sigma-remake.accesswidener",
+  "mixins": [
+    "sigma-remake.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "1.21.11",
+    "java": ">=21"
+  }
+}
