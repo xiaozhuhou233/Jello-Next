@@ -88,97 +88,15 @@ public class RenderUtils implements IMinecraft {
             drawRoundedRect(x, y, x + width, y + height, color);
             return;
         }
-
-        float red = (float) (color >> 16 & 0xFF) / 255.0F;
-        float green = (float) (color >> 8 & 0xFF) / 255.0F;
-        float blue = (float) (color & 0xFF) / 255.0F;
-        float alpha = (float) (color >> 24 & 0xFF) / 255.0F;
-        if (alpha <= 0.001F) {
-            return;
-        }
-
-        StateManager.enableBlend();
-        StateManager.disableTexture();
-        StateManager.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-        StateManager.color4f(red, green, blue, alpha);
-
-        int segments = Math.max(12, Math.min(28, Math.round(r * 1.4F)));
-        StateManager.begin(GL11.GL_TRIANGLE_FAN);
-        StateManager.vertex2f(x + width * 0.5F, y + height * 0.5F);
-
-        float[][] corners = {
-                {x + width - r, y + r, -90.0F, 0.0F},
-                {x + width - r, y + height - r, 0.0F, 90.0F},
-                {x + r, y + height - r, 90.0F, 180.0F},
-                {x + r, y + r, 180.0F, 270.0F}
-        };
-        for (float[] corner : corners) {
-            float cx = corner[0];
-            float cy = corner[1];
-            float startDeg = corner[2];
-            float endDeg = corner[3];
-            for (int i = 0; i <= segments; i++) {
-                double rad = Math.toRadians(startDeg + (endDeg - startDeg) * ((float) i / (float) segments));
-                StateManager.vertex2f(cx + (float) Math.cos(rad) * r, cy + (float) Math.sin(rad) * r);
-            }
-        }
-        // Close fan cleanly back to first perimeter vertex
-        double closeRad = Math.toRadians(-90.0);
-        StateManager.vertex2f(x + width - r + (float) Math.cos(closeRad) * r, y + r + (float) Math.sin(closeRad) * r);
-        StateManager.end();
-
-        StateManager.enableTexture();
-        StateManager.disableBlend();
+        io.github.sst.remake.util.porting.CoreRenderer.drawRoundedRectSDF(x, y, width, height, r, color);
     }
 
     public static void drawSmoothRoundedOutline(float x, float y, float width, float height, float radius, float lineWidth, int color) {
         if (width <= 0.0F || height <= 0.0F) {
             return;
         }
-        float alpha = (float) (color >> 24 & 0xFF) / 255.0F;
-        if (alpha <= 0.001F) {
-            return;
-        }
-        float red = (float) (color >> 16 & 0xFF) / 255.0F;
-        float green = (float) (color >> 8 & 0xFF) / 255.0F;
-        float blue = (float) (color & 0xFF) / 255.0F;
         float r = Math.min(Math.max(0.0F, radius), Math.min(width, height) * 0.5F);
-        int segments = Math.max(8, Math.min(20, Math.round(r * 1.4F)));
-
-        StateManager.enableBlend();
-        StateManager.defaultBlendFunc();
-        StateManager.disableTexture();
-        StateManager.enable(GL11.GL_LINE_SMOOTH);
-        // Core OpenGL 3.3 forbids glLineWidth > 1.0F (triggers GL_INVALID_VALUE every call)
-        StateManager.lineWidth(1.0F);
-        StateManager.color4f(red, green, blue, alpha);
-        StateManager.begin(GL11.GL_LINE_LOOP);
-
-        float right = x + width;
-        float bottom = y + height;
-        float[][] corners = {
-                {right - r, y + r, -90.0F, 0.0F},
-                {right - r, bottom - r, 0.0F, 90.0F},
-                {x + r, bottom - r, 90.0F, 180.0F},
-                {x + r, y + r, 180.0F, 270.0F}
-        };
-        for (float[] c : corners) {
-            float cx = c[0];
-            float cy = c[1];
-            float startDeg = c[2];
-            float endDeg = c[3];
-            for (int i = 0; i <= segments; i++) {
-                double rad = Math.toRadians(startDeg + (endDeg - startDeg) * ((double) i / segments));
-                StateManager.vertex2f(cx + (float) Math.cos(rad) * r, cy + (float) Math.sin(rad) * r);
-            }
-        }
-
-        StateManager.end();
-        StateManager.disable(GL11.GL_LINE_SMOOTH);
-        StateManager.lineWidth(1.0F);
-        StateManager.enableTexture();
-        StateManager.disableBlend();
-        StateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+        io.github.sst.remake.util.porting.CoreRenderer.drawRoundedOutlineSDF(x, y, width, height, r, lineWidth, color);
     }
 
     public static void drawRoundedRect(float x, float y, float width, float height, float radius, float alpha) {

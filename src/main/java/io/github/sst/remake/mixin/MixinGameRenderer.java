@@ -102,6 +102,7 @@ public class MixinGameRenderer {
             shift = At.Shift.AFTER))
     private void injectWorldPostProcess(net.minecraft.client.render.RenderTickCounter counter, boolean tick, CallbackInfo ci) {
         if (!Client.INSTANCE.started || client.world == null || client.player == null) return;
+        if (!io.github.sst.remake.module.impl.render.WorldEffectModule.needsWorldPostProcess()) return;
         io.github.sst.remake.util.render.effect.WorldRenderCapture.fire(client, counter);
     }
 
@@ -110,6 +111,7 @@ public class MixinGameRenderer {
             shift = At.Shift.AFTER))
     private void captureWorldDepth(net.minecraft.client.render.RenderTickCounter counter, CallbackInfo ci) {
         if (!Client.INSTANCE.started || client.world == null || client.player == null) return;
+        if (!io.github.sst.remake.module.impl.render.WorldEffectModule.needsWorldPostProcess()) return;
         io.github.sst.remake.util.render.effect.WorldDepthSnapshot.capture(client);
     }
 }

@@ -91,13 +91,15 @@ public class InventoryUtils implements IMinecraft {
         }
 
         if (item == Items.GOLDEN_APPLE || item == Items.ENCHANTED_GOLDEN_APPLE
-                || item == Items.ENDER_PEARL || item == Items.WATER_BUCKET
-                || item == Items.LAVA_BUCKET || item == Items.COBWEB
+                || item == Items.ENDER_PEARL
                 || item == Items.TNT || item == Items.SNOWBALL || item == Items.EGG
                 || item == Items.FLINT_AND_STEEL || item == Items.SHIELD
                 || item == Items.TOTEM_OF_UNDYING || item == Items.WIND_CHARGE
                 || item == Items.FIRE_CHARGE || item instanceof BowItem || item instanceof ArrowItem) {
             return false;
+        }
+        if (item == Items.WATER_BUCKET) {
+            return client.player != null && client.player.getInventory().count(Items.WATER_BUCKET) >= 1;
         }
 
         if (itemStack.isIn(net.minecraft.registry.tag.ItemTags.SWORDS)) {

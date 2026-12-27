@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinClientConnection {
     @Inject(method = "channelRead0(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/network/packet/Packet;)V", at = @At("HEAD"), cancellable = true)
     private void injectBeforeHandle(ChannelHandlerContext channelHandlerContext, Packet<?> packet, CallbackInfo ci) {
+        if (PacketUtils.shouldBypassReceive()) return;
         if (((ClientConnection)(Object)this).getSide() != net.minecraft.network.NetworkSide.CLIENTBOUND) return;
         ReceivePacketEvent event = new ReceivePacketEvent(packet);
         event.call();

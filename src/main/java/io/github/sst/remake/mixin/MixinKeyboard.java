@@ -15,6 +15,18 @@ public class MixinKeyboard {
         KeyEvent event = new KeyEvent(window, input.key(), input.scancode(), action, input.modifiers());
         event.call();
 
+        if (!event.cancelled && action == org.lwjgl.glfw.GLFW.GLFW_PRESS && io.github.sst.remake.Client.INSTANCE.started) {
+            var rec = io.github.sst.remake.record.ClientRecorderManager.INSTANCE;
+            int recKey = rec.settings.toggleKeyCode;
+            if (recKey > 0 && input.key() == recKey
+                    && !io.github.sst.remake.gui.screen.aetheris.AetherisRecordPanel.isBindingHotkey()) {
+                net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+                if (mc == null || !(mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen)) {
+                    rec.toggleRecording();
+                }
+            }
+        }
+
         if (event.cancelled) {
             ci.cancel();
         }

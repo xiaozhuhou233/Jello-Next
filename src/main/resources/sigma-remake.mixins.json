@@ -37,6 +37,9 @@
     "MixinWeatherRendering",
     "MixinSkyRendering",
     "MixinWorldRenderer",
-    "MixinRainSplashParticle"
+    "MixinRainSplashParticle",
+    "MixinStaticSound",
+    "MixinSource",
+    "MixinSoundListener"
   ]
 }

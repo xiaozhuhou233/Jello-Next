@@ -23,7 +23,7 @@ public abstract class MixinEntity {
     @Inject(method = "getRotationVec", at = @At("HEAD"), cancellable = true)
     private void injectGetRotationVec(float tickDelta, CallbackInfoReturnable<Vec3d> cir) {
         Entity entity = (Entity) (Object) this;
-        if (entity instanceof ClientPlayerEntity) {
+        if (entity instanceof ClientPlayerEntity && RotationStorage.active) {
             cir.setReturnValue(getRotationVector(RotationStorage.pitch, RotationStorage.yaw));
         }
     }

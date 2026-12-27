@@ -23,104 +23,105 @@ import net.minecraft.util.math.MathHelper;
  * Shadow & Bloom controls for ALL HUD widgets and ClickGUIs.
  */
 public final class VisualThemeModule extends Module {
-    // Group 1: General appearance, global UI font & anime standee
+    // Group 1: Appearance — Core visual identity (Style, Palette, Font, Icons, Standee)
     public final ModeSetting style = new ModeSetting("Style", "Switch between Jello and Jello Next visual systems", 0, "Jello", "Jello Next")
-            .group("General");
+            .group("Appearance");
     public final ModeSetting palette = new ModeSetting("Palette", "Switch low-saturation acrylic color palette", 0, ClientColorPalette.displayNames())
-            .group("General");
+            .group("Appearance");
     public final ModeSetting font = new ModeSetting("Font", "Global client UI font (artistic display fonts stay unchanged)", 0, AetherisPalette.ClientFontFamily.displayNames())
-            .group("General");
+            .group("Appearance");
+    public final ModeSetting iconPack = new ModeSetting("Icon Pack", "Switch ClickGUI & HUD icon set (Google Material or Moon)", 0, "Google", "Moon")
+            .group("Appearance")
+            .hide(() -> !isAetheris());
     public final ModeSetting standee = new ModeSetting("Standee", "Character standee & avatar for Jello Next", 0, "Auto", "Bocchi", "Nijika", "Ryo", "Kita", "Off")
-            .group("General")
+            .group("Appearance")
             .hide(() -> !isAetheris());
     public final SliderSetting standeeOpacity = new SliderSetting("Standee Alpha", "Jello Next character standee opacity", 0.90F, 0.25F, 1.0F, 0.05F)
-            .group("General")
+            .group("Appearance")
             .hide(() -> !isAetheris() || "Off".equalsIgnoreCase(standee.value));
 
-    // Group 2: Unified global HUD glass background color, opacity, scale, and Gaussian blur strength
-    public final SliderSetting hudScale = new SliderSetting("HUD Scale", "Unified scale for all HUD widgets (excludes ClickGUI)", 1.00F, 0.50F, 1.80F, 0.05F)
-            .group("Glass & Blur");
-    public final ColorSetting hudBgColor = new ColorSetting("HUD BG Color", "Unified frosted-glass background color for all HUDs", 0xFF131720)
-            .group("Glass & Blur")
+    // Group 2: Glass & Shadow — Unified frosted glass backdrop, blur & 9-slice Moon shadow/bloom
+    public final ColorSetting hudBgColor = new ColorSetting("HUD BG Color", "Unified frosted-glass background color for all HUDs", 0xFF0E1115)
+            .group("Glass & Shadow")
             .hide(() -> !isAetheris());
-    public final SliderSetting hudBgAlpha = new SliderSetting("HUD BG Alpha", "Unified background opacity for all HUD panels", 0.56F, 0.05F, 0.95F, 0.02F)
-            .group("Glass & Blur")
+    public final SliderSetting hudBgAlpha = new SliderSetting("HUD BG Alpha", "Unified background opacity for all HUD panels", 0.42F, 0.05F, 0.95F, 0.02F)
+            .group("Glass & Shadow")
             .hide(() -> !isAetheris());
     public final SliderSetting hudBlurStrength = new SliderSetting("Blur Strength", "Gaussian blur intensity for HUDs and ClickGUI (0 = off)", 12.0F, 0.0F, 28.0F, 1.0F)
-            .group("Glass & Blur");
-
-    // Group 3: Customizable dynamic fluid fill style, highlight color, saturation & flow speed
-    public final ModeSetting smokeStyle = new ModeSetting("Fluid Style", "Dynamic procedural GPU fill material for capsules, bars and toggles", 0,
-            "Smoke", "Aurora Silk", "Liquid Marble", "Caustic Water", "Velvet Mist")
-            .group("Smoke Effect")
-            .hide(() -> !isAetheris());
-    public final ColorSetting smokeHighlightColor = new ColorSetting("Smoke Highlight", "Adjusts tone & mist neutrality of the live palette/Monet secondary color (white, grey, dark mist)", 0xFFF4F6FA)
-            .group("Smoke Effect")
-            .hide(() -> !isAetheris());
-    public final SliderSetting smokeHighlightMix = new SliderSetting("Highlight Mix", "How strongly Smoke Highlight tone modulates the live palette/Monet secondary crest", 0.55F, 0.00F, 1.00F, 0.05F)
-            .group("Smoke Effect")
-            .hide(() -> !isAetheris());
-    public final SliderSetting smokeSaturation = new SliderSetting("Smoke Saturation", "Color saturation multiplier for swirling smoke fills", 1.00F, 0.00F, 2.00F, 0.05F)
-            .group("Smoke Effect")
-            .hide(() -> !isAetheris());
-    public final SliderSetting smokeSpeed = new SliderSetting("Smoke Speed", "Animation flow speed multiplier for swirling smoke", 1.00F, 0.00F, 3.00F, 0.10F)
-            .group("Smoke Effect")
-            .hide(() -> !isAetheris());
-
-    // Group 4: Global adjustable Shadow & Bloom settings for ALL HUD and ClickGUI elements
-    public final BooleanSetting shadowEnabled = new BooleanSetting("Shadow", "Enable soft shadows behind HUD and ClickGUI", true)
-            .group("Shadow & Bloom");
+            .group("Glass & Shadow");
+    public final BooleanSetting shadowEnabled = new BooleanSetting("Shadow", "Enable unified soft shadows behind HUD and ClickGUI", true)
+            .group("Glass & Shadow");
     public final SliderSetting shadowStrength = new SliderSetting("Shadow Strength", "Shadow opacity multiplier for HUD and ClickGUI", 0.65F, 0.0F, 2.0F, 0.05F)
-            .group("Shadow & Bloom")
+            .group("Glass & Shadow")
             .hide(() -> !shadowEnabled.value);
-    public final SliderSetting shadowRadius = new SliderSetting("Shadow Radius", "Soft spread radius of HUD and ClickGUI shadows", 14.0F, 2.0F, 36.0F, 1.0F)
-            .group("Shadow & Bloom")
+    public final SliderSetting shadowRadius = new SliderSetting("Shadow Radius", "Soft spread radius of HUD and ClickGUI shadows", 13.0F, 2.0F, 36.0F, 1.0F)
+            .group("Glass & Shadow")
             .hide(() -> !shadowEnabled.value);
-    public final SliderSetting shadowOffsetY = new SliderSetting("Shadow Offset Y", "Vertical offset of HUD and ClickGUI shadows", 1.5F, -10.0F, 10.0F, 0.5F)
-            .group("Shadow & Bloom")
+    public final SliderSetting shadowOffsetY = new SliderSetting("Shadow Offset Y", "Vertical offset of HUD and ClickGUI shadows", 0.0F, -10.0F, 10.0F, 0.5F)
+            .group("Glass & Shadow")
             .hide(() -> !shadowEnabled.value);
-
-    public final BooleanSetting bloomEnabled = new BooleanSetting("Bloom", "Enable luminous Bloom glow around HUD and ClickGUI", true)
-            .group("Shadow & Bloom");
+    public final BooleanSetting bloomEnabled = new BooleanSetting("Bloom", "Enable luminous Bloom glow around HUD and ClickGUI", false)
+            .group("Glass & Shadow");
     public final SliderSetting bloomStrength = new SliderSetting("Bloom Strength", "Bloom glow intensity for HUD and ClickGUI", 0.35F, 0.0F, 1.5F, 0.05F)
-            .group("Shadow & Bloom")
+            .group("Glass & Shadow")
             .hide(() -> !bloomEnabled.value);
     public final SliderSetting bloomRadius = new SliderSetting("Bloom Radius", "Bloom glow spread radius", 16.0F, 2.0F, 40.0F, 1.0F)
-            .group("Shadow & Bloom")
+            .group("Glass & Shadow")
             .hide(() -> !bloomEnabled.value);
 
-    // Group 5: Individual Jello Next HUD elements (strictly isolated from Classic Jello)
-    public final BooleanSetting clientNameHud = new BooleanSetting("Watermark HUD", "Top-center Dynamic Island / status pill", true)
-            .group("HUD Elements")
+    // Group 3: Fluid Effect — Procedural GPU fill shader for capsules, sliders & toggles
+    public final ModeSetting smokeStyle = new ModeSetting("Fluid Style", "Dynamic procedural GPU fill material for capsules, bars and toggles", 0,
+            "Smoke", "Aurora Silk", "Liquid Marble", "Caustic Water", "Velvet Mist")
+            .group("Fluid Effect")
             .hide(() -> !isAetheris());
-    public final ModeSetting islandStyle = new ModeSetting("Island Style", "Jello Next Dynamic Island animated icon theme", 0, "All Bocchi", "Kessoku Band", "Chibi Actions", "Classic Pill")
-            .group("HUD Elements")
-            .hide(() -> !isAetheris() || !clientNameHud.value);
-    public final BooleanSetting moduleListHud = new BooleanSetting("Module List", "Adaptive capsule Hotkey List (bound core modules + Sprint/AutoTool)", true)
-            .group("HUD Elements")
+    public final ColorSetting smokeHighlightColor = new ColorSetting("Smoke Highlight", "Adjusts tone & mist neutrality of the live palette/Monet secondary color", 0xFFF4F6FA)
+            .group("Fluid Effect")
             .hide(() -> !isAetheris());
-    public final BooleanSetting effectHud = new BooleanSetting("Effect HUD", "Left-side potion effect card", true)
-            .group("HUD Elements")
+    public final SliderSetting smokeHighlightMix = new SliderSetting("Highlight Mix", "How strongly Smoke Highlight tone modulates the live secondary crest", 0.55F, 0.00F, 1.00F, 0.05F)
+            .group("Fluid Effect")
             .hide(() -> !isAetheris());
-    public final BooleanSetting armorHud = new BooleanSetting("Armor HUD", "Right-side armor durability card", true)
-            .group("HUD Elements")
+    public final SliderSetting smokeSaturation = new SliderSetting("Smoke Saturation", "Color saturation multiplier for swirling smoke fills", 1.00F, 0.00F, 2.00F, 0.05F)
+            .group("Fluid Effect")
             .hide(() -> !isAetheris());
-    public final BooleanSetting notificationsHud = new BooleanSetting("Notifications", "Bottom-right animated notifications", true)
-            .group("HUD Elements")
+    public final SliderSetting smokeSpeed = new SliderSetting("Smoke Speed", "Animation flow speed multiplier for swirling smoke", 1.00F, 0.00F, 3.00F, 0.10F)
+            .group("Fluid Effect")
             .hide(() -> !isAetheris());
 
-    // Group 6: Custom Scoreboard, Custom Chat & Server BossBar suppression
+    // Group 4: HUD & Island — All HUD widgets, Dynamic Island, Scoreboard & Chat unified cleanly in one place
+    public final SliderSetting hudScale = new SliderSetting("HUD Scale", "Unified scale for all HUD widgets (excludes ClickGUI)", 1.00F, 0.50F, 1.80F, 0.05F)
+            .group("HUD & Island");
+    public final BooleanSetting clientNameHud = new BooleanSetting("Watermark HUD", "Top-center Dynamic Island / status pill", true)
+            .group("HUD & Island")
+            .hide(() -> !isAetheris());
+    public final ModeSetting islandStyle = new ModeSetting("Island Style", "Jello Next Dynamic Island animated icon theme", 0, "All Bocchi", "Kessoku Band", "Chibi Actions", "Classic Pill")
+            .group("HUD & Island")
+            .hide(() -> !isAetheris() || !clientNameHud.value);
+    public final ModeSetting islandAnim = new ModeSetting("Island Anim", "Dynamic Island switch animation (Bounce dip or 3D Flip)", 0, "Bounce", "Flip")
+            .group("HUD & Island")
+            .hide(() -> !isAetheris() || !clientNameHud.value);
+    public final BooleanSetting moduleListHud = new BooleanSetting("Module List", "Adaptive capsule Hotkey List (bound core modules + Sprint/AutoTool)", true)
+            .group("HUD & Island")
+            .hide(() -> !isAetheris());
+    public final BooleanSetting effectHud = new BooleanSetting("Effect HUD", "Left-side potion effect card", true)
+            .group("HUD & Island")
+            .hide(() -> !isAetheris());
+    public final BooleanSetting armorHud = new BooleanSetting("Armor HUD", "Right-side armor durability card", true)
+            .group("HUD & Island")
+            .hide(() -> !isAetheris());
+    public final BooleanSetting notificationsHud = new BooleanSetting("Notifications", "Bottom-right animated notifications", true)
+            .group("HUD & Island")
+            .hide(() -> !isAetheris());
     public final BooleanSetting customScoreboard = new BooleanSetting("Scoreboard", "Custom frosted-glass Scoreboard using unified HUD color/alpha/blur", true)
-            .group("Scoreboard & Chat")
+            .group("HUD & Island")
             .hide(() -> !isAetheris());
     public final BooleanSetting hideScoreboardNumbers = new BooleanSetting("Hide Score Nums", "Hide red score index numbers on the custom Scoreboard", true)
-            .group("Scoreboard & Chat")
+            .group("HUD & Island")
             .hide(() -> !isAetheris() || !customScoreboard.value);
     public final BooleanSetting customChat = new BooleanSetting("Custom Chat", "Custom frosted-glass Chat using unified HUD color/alpha/blur", true)
-            .group("Scoreboard & Chat")
+            .group("HUD & Island")
             .hide(() -> !isAetheris());
     public final BooleanSetting hideServerBossBar = new BooleanSetting("Hide BossBar", "Hide Hypixel and similar servers' top BossBar banners", true)
-            .group("Scoreboard & Chat");
+            .group("HUD & Island");
 
     private boolean syncing;
 
@@ -171,6 +172,11 @@ public final class VisualThemeModule extends Module {
                 || mod instanceof BrainFreezeModule;
     }
 
+    public static boolean isIslandFlipAnim() {
+        VisualThemeModule mod = instance();
+        return mod != null && "Flip".equalsIgnoreCase(mod.islandAnim.value);
+    }
+
     public static float hudScaleFactor() {
         VisualThemeModule mod = instance();
         return mod == null ? 1.00F : MathHelper.clamp(mod.hudScale.value, 0.50F, 1.80F);
@@ -180,6 +186,11 @@ public final class VisualThemeModule extends Module {
         VisualThemeModule mod = instance();
         return mod == null ? AetherisPalette.ClientFontFamily.GOOGLE_SANS
                 : AetherisPalette.ClientFontFamily.fromName(mod.font.value);
+    }
+
+    public static String activeIconPackFolder() {
+        VisualThemeModule mod = instance();
+        return (mod != null && "Moon".equalsIgnoreCase(mod.iconPack.value)) ? "moon" : "material";
     }
 
     public static int hudBgRgb() {
@@ -247,6 +258,11 @@ public final class VisualThemeModule extends Module {
 
         // Brightness tracks user's Smoke Highlight tone (white=1.0, light grey~0.75, smoky grey~0.50, charcoal~0.32)
         float outV = MathHelper.lerp(hiMix, sysV, userV);
+
+        // Preserve pure achromatic monochrome covers / palettes (NEVER inject artificial chroma into B&W!)
+        if (sysS <= 0.02F) {
+            return java.awt.Color.HSBtoRGB(0.0F, 0.0F, MathHelper.clamp(outV, 0.0F, 1.0F)) & 0x00FFFFFF;
+        }
 
         // Saturation stays tinted by the active song/palette secondary color even when user picks neutral white/grey,
         // or intensifies on the same dynamic hue if user picks a richer shade.

@@ -5,6 +5,7 @@ import io.github.sst.remake.data.bus.Subscribe;
 import io.github.sst.remake.event.impl.game.player.*;
 import io.github.sst.remake.module.Category;
 import io.github.sst.remake.module.Module;
+import io.github.sst.remake.module.ModuleScope;
 import io.github.sst.remake.setting.impl.*;
 import io.github.sst.remake.util.game.world.BlockUtils;
 import net.minecraft.component.DataComponentTypes;
@@ -22,7 +23,11 @@ import java.util.Set;
 
 public final class InvManagerModule extends Module {
     public InvManagerModule() {
-        super("InvManager", "Organizes the hotbar and drops junk, duplicates and excess items.", Category.ITEM);
+        this(ModuleScope.HVH);
+    }
+
+    public InvManagerModule(ModuleScope scope) {
+        super("InvManager", "Organizes the hotbar and drops junk, duplicates and excess items.", Category.ITEM, scope);
     }
 
     private final BooleanSetting inventoryOnly = new BooleanSetting("Inventory Only", "Only when your inventory is open", false);
@@ -55,15 +60,13 @@ public final class InvManagerModule extends Module {
     private final SliderSetting pearlSlot = new SliderSetting("Pearl Slot", "Hotbar position, zero to skip", 6, 0, 9, 1);
     private final SliderSetting projectileSlot = new SliderSetting("Projectile Slot", "Hotbar position, zero to skip", 7, 0, 9, 1);
     private final SliderSetting bowSlot = new SliderSetting("Bow Slot", "Hotbar position, zero to skip", 0, 0, 9, 1);
-    private final SliderSetting fishingRodSlot = new SliderSetting("Fishing Rod Slot", "Hotbar position, zero to skip", 0, 0, 9, 1);
     private final SliderSetting waterBucketSlot = new SliderSetting("Water Bucket Slot", "Hotbar position, zero to skip", 0, 0, 9, 1);
-    private final SliderSetting lavaBucketSlot = new SliderSetting("Lava Bucket Slot", "Hotbar position, zero to skip", 0, 0, 9, 1);
     private final SliderSetting foodSlot = new SliderSetting("Food Slot", "Hotbar position, zero to skip", 8, 0, 9, 1);
     private final BooleanSetting keepFood = new BooleanSetting("Keep Food", "Sort food into the selected slot", false);
     private final BooleanSetting keepGapple = new BooleanSetting("Keep Golden Apple", "Keep and sort golden apples into the selected slot", true);
     private final SliderSetting gappleSlot = new SliderSetting("Golden Apple Slot", "Hotbar position, zero to skip", 9, 0, 9, 1);
     private final BooleanSetting cleaner = new BooleanSetting("Cleaner", "Drop junk, duplicate gear and excess blocks/arrows", true);
-    private final BooleanSetting dropTrash = new BooleanSetting("Drop Trash", "Drop non-combat trash (harmful potions, rods, XP bottles, discs, junk)", true)
+    private final BooleanSetting dropTrash = new BooleanSetting("Drop Trash", "Drop non-combat trash (rods, lava, cobwebs, string, harmful potions, junk)", true)
             .hide(() -> !cleaner.value);
     private final BooleanSetting extraGear = new BooleanSetting("Drop Extra Gear", "Drop non-best duplicate weapons, tools and armor", true)
             .hide(() -> !cleaner.value);
@@ -75,6 +78,10 @@ public final class InvManagerModule extends Module {
             .hide(() -> !cleaner.value);
 
     private static final Set<Item> JUNK_ITEMS = Set.of(
+            // Utility clutter explicitly excluded (rods, lava, cobwebs, string, non-water buckets)
+            Items.FISHING_ROD, Items.LAVA_BUCKET, Items.COBWEB,
+            Items.POWDER_SNOW_BUCKET, Items.MILK_BUCKET, Items.COD_BUCKET, Items.SALMON_BUCKET,
+            Items.PUFFERFISH_BUCKET, Items.TROPICAL_FISH_BUCKET, Items.AXOLOTL_BUCKET, Items.TADPOLE_BUCKET,
             // Bad food & monster drops
             Items.ROTTEN_FLESH, Items.SPIDER_EYE, Items.FERMENTED_SPIDER_EYE, Items.PUFFERFISH,
             Items.POISONOUS_POTATO, Items.CHORUS_FRUIT, Items.POPPED_CHORUS_FRUIT,
@@ -116,39 +123,65 @@ public final class InvManagerModule extends Module {
             Items.VINE, Items.LILY_PAD, Items.SUGAR_CANE, Items.SHORT_DRY_GRASS, Items.TALL_DRY_GRASS
     );
 
+    private SliderSetting[] sortOrder() {
+        return new SliderSetting[]{
+                weaponSlot, pickaxeSlot, axeSlot, shovelSlot, blockSlot, pearlSlot,
+                projectileSlot, bowSlot, waterBucketSlot, foodSlot, gappleSlot
+        };
+    }
+
+    /**
+     * Returns true while InvManager is enabled, ready, and still has hotbar sorting or trash dropping to perform.
+     * Used by {@link AutoArmorModule} so kept armor is equipped AFTER InvManager decides kept items and drops trash.
+     */
+    public boolean hasPendingSortOrClean() {
+        if (!enabled || client.player == null || !InventoryActions.ready(inventoryOnly.value)) return false;
+        if (!InventoryActions.isPlayerInventoryOpen() && Client.INSTANCE.moduleManager.isAutoBridgeActive()) return false;
+        var handler = client.player.playerScreenHandler;
+        SliderSetting[] order = sortOrder();
+        if (findNextSortSwap(handler, order) != null) return true;
+        if (cleaner.value) {
+            int protectedHotbar = computeProtectedHotbar(handler, order);
+            return findDropSlot(handler, protectedHotbar) >= 0;
+        }
+        return false;
+    }
+
     @Subscribe
     public void tick(ClientPlayerTickEvent e) {
         if (e.isPost() || System.nanoTime() < nextClick || !InventoryActions.ready(inventoryOnly.value)) return;
-        if (Client.INSTANCE.moduleManager.isBridgeActive()) return;
+        if (!InventoryActions.isPlayerInventoryOpen() && Client.INSTANCE.moduleManager.isAutoBridgeActive()) return;
         var handler = client.player.playerScreenHandler;
-        SliderSetting[] order = {weaponSlot, pickaxeSlot, axeSlot, shovelSlot, blockSlot, pearlSlot,
-                projectileSlot, bowSlot, fishingRodSlot, waterBucketSlot, lavaBucketSlot, foodSlot, gappleSlot};
+        SliderSetting[] order = sortOrder();
 
-        int swordDest = weaponSlot.value.intValue() - 1;
-        boolean hasSwordInWeaponSlot = swordDest >= 0 && swordDest <= 8
-                && InventoryScores.isSword(handler.getSlot(swordDest + 36).getStack());
+        // Phase 1: Decide ALL kept items and finish organizing target hotbar slots BEFORE dropping any trash.
+        int[] sortSwap = findNextSortSwap(handler, order);
+        if (sortSwap != null) {
+            InventoryActions.click(sortSwap[0], sortSwap[1], SlotActionType.SWAP);
+            markIslandActivity();
+            nextClick = System.nanoTime() + delay.value.longValue() * 1_000_000;
+            return;
+        }
 
-        // 1) Throw all trash, duplicates, and excess items first (never disturb a sword in weaponSlot).
+        // Phase 2: Only after all kept items are decided and organized, drop trash, duplicates, and excess items.
+        // (Phase 3 — equipping kept best armor — is performed by AutoArmorModule right after Phase 2 completes.)
         if (cleaner.value) {
             int protectedHotbar = computeProtectedHotbar(handler, order);
-            if (hasSwordInWeaponSlot) {
-                protectedHotbar |= 1 << swordDest;
-            }
             int dropSlot = findDropSlot(handler, protectedHotbar);
             if (dropSlot >= 0) {
                 InventoryActions.click(dropSlot, 1, SlotActionType.THROW);
                 markIslandActivity();
                 nextClick = System.nanoTime() + delay.value.longValue() * 1_000_000;
-                return;
             }
         }
+    }
 
-        // 2) Organize all non-sword hotbar slots before touching the sword, keeping weaponSlot undisturbed.
-        int reserved = hasSwordInWeaponSlot ? (1 << swordDest) : 0;
-        for (int type = 1; type < order.length; type++) {
+    private int[] findNextSortSwap(net.minecraft.screen.PlayerScreenHandler handler, SliderSetting[] order) {
+        int reserved = 0;
+        for (int type = 0; type < order.length; type++) {
             int dest = order[type].value.intValue() - 1;
-            if (dest < 0 || dest > 8 || dest == swordDest || (reserved & (1 << dest)) != 0
-                    || (type == 11 && !keepFood.value) || (type == 12 && !keepGapple.value)) continue;
+            if (dest < 0 || dest > 8 || (reserved & (1 << dest)) != 0
+                    || (type == 9 && !keepFood.value) || (type == 10 && !keepGapple.value)) continue;
             int best = dest + 36;
             float score = score(type, handler.getSlot(best).getStack());
             for (int slot = 9; slot < 45; slot++) {
@@ -160,32 +193,11 @@ public final class InvManagerModule extends Module {
                 }
             }
             if (best != dest + 36) {
-                InventoryActions.click(best, dest, SlotActionType.SWAP);
-                markIslandActivity();
-                nextClick = System.nanoTime() + delay.value.longValue() * 1_000_000;
-                return;
+                return new int[]{best, dest};
             }
             if (score >= 0) reserved |= 1 << dest;
         }
-
-        // 3) Sort the sword last after all throws and other hotbar slots are finished.
-        if (swordDest >= 0 && swordDest <= 8) {
-            reserved &= ~(1 << swordDest);
-            int best = swordDest + 36;
-            float score = score(0, handler.getSlot(best).getStack());
-            for (int slot = 9; slot < 45; slot++) {
-                if (slot >= 36 && (reserved & (1 << (slot - 36))) != 0) continue;
-                float candidate = score(0, handler.getSlot(slot).getStack());
-                if (candidate > score) {
-                    score = candidate;
-                    best = slot;
-                }
-            }
-            if (best != swordDest + 36) {
-                InventoryActions.click(best, swordDest, SlotActionType.SWAP);
-                nextClick = System.nanoTime() + delay.value.longValue() * 1_000_000;
-            }
-        }
+        return null;
     }
 
     private int computeProtectedHotbar(net.minecraft.screen.PlayerScreenHandler handler, SliderSetting[] order) {
@@ -193,7 +205,7 @@ public final class InvManagerModule extends Module {
         for (int type = 0; type < order.length; type++) {
             int dest = order[type].value.intValue() - 1;
             if (dest < 0 || dest > 8 || (protectedMask & (1 << dest)) != 0
-                    || (type == 11 && !keepFood.value) || (type == 12 && !keepGapple.value)) continue;
+                    || (type == 9 && !keepFood.value) || (type == 10 && !keepGapple.value)) continue;
             float currentScore = score(type, handler.getSlot(dest + 36).getStack());
             if (currentScore < 0) continue;
             boolean isBest = true;
@@ -215,7 +227,7 @@ public final class InvManagerModule extends Module {
         for (int slot = 9; slot < 45; slot++) {
             ItemStack stack = handler.getSlot(slot).getStack();
             if (stack.isEmpty()) continue;
-            if (BlockUtils.isPlacableBlockItem(stack.getItem())) totalBlocks += stack.getCount();
+            if (!isCombatTrash(stack) && BlockUtils.isPlacableBlockItem(stack.getItem())) totalBlocks += stack.getCount();
             if (isArrow(stack)) totalArrows += stack.getCount();
         }
         for (int slot = 9; slot < 45; slot++) {
@@ -230,20 +242,19 @@ public final class InvManagerModule extends Module {
     private boolean shouldDrop(ItemStack stack, int slotIndex, int totalBlocks, int totalArrows) {
         Item item = stack.getItem();
         if (item == Items.GOLDEN_APPLE || item == Items.ENCHANTED_GOLDEN_APPLE) return false;
-        if (item == Items.COBWEB || item == Items.TNT || item == Items.ENDER_PEARL
-                || item == Items.WATER_BUCKET || item == Items.LAVA_BUCKET
+        if (item == Items.TNT || item == Items.ENDER_PEARL
                 || item == Items.FLINT_AND_STEEL || item == Items.TOTEM_OF_UNDYING
                 || item == Items.SHIELD || item == Items.WIND_CHARGE || item == Items.FIRE_CHARGE) {
             return false;
         }
 
-        if (dropTrash.value && isCombatTrash(stack)) return true;
-        if (item == Items.FISHING_ROD) {
-            if (fishingRodSlot.value.intValue() <= 0) {
-                return dropTrash.value;
-            }
-            return extraGear.value && !isBestGear(stack, slotIndex, 8);
+        // Keep strictly ONE water bucket; drop all duplicate water buckets as clutter.
+        if (item == Items.WATER_BUCKET) {
+            return !isKeptWaterBucket(slotIndex);
         }
+
+        // Drop non-combat trash (fishing rods, lava buckets, cobwebs, string, bad potions, junk, etc.)
+        if (dropTrash.value && isCombatTrash(stack)) return true;
         if (!keepProjectiles.value && (item == Items.SNOWBALL || item == Items.EGG)) return true;
 
         if (isArrow(stack)) return totalArrows > maxArrows.value.intValue();
@@ -259,6 +270,29 @@ public final class InvManagerModule extends Module {
             if (stack.isIn(ItemTags.AXES)) return !isBestGear(stack, slotIndex, 2);
             if (stack.isIn(ItemTags.SHOVELS)) return !isBestGear(stack, slotIndex, 3);
             if (item == Items.BOW) return !isBestGear(stack, slotIndex, 7);
+        }
+        return false;
+    }
+
+    /** Keeps strictly a single water bucket (preferring waterBucketSlot, then hotbar, then first inventory slot). */
+    private boolean isKeptWaterBucket(int slotIndex) {
+        var handler = client.player.playerScreenHandler;
+        int dest = waterBucketSlot.value.intValue() - 1;
+        if (dest >= 0 && dest <= 8) {
+            int prefSlot = dest + 36;
+            if (handler.getSlot(prefSlot).getStack().isOf(Items.WATER_BUCKET)) {
+                return slotIndex == prefSlot;
+            }
+        }
+        for (int slot = 36; slot < 45; slot++) {
+            if (handler.getSlot(slot).getStack().isOf(Items.WATER_BUCKET)) {
+                return slotIndex == slot;
+            }
+        }
+        for (int slot = 9; slot < 36; slot++) {
+            if (handler.getSlot(slot).getStack().isOf(Items.WATER_BUCKET)) {
+                return slotIndex == slot;
+            }
         }
         return false;
     }
@@ -372,16 +406,14 @@ public final class InvManagerModule extends Module {
             case 1 -> stack.isIn(ItemTags.PICKAXES) ? InventoryScores.getToolScore(stack) : -1;
             case 2 -> stack.isIn(ItemTags.AXES) ? InventoryScores.getToolScore(stack) : -1;
             case 3 -> stack.isIn(ItemTags.SHOVELS) ? InventoryScores.getToolScore(stack) : -1;
-            case 4 -> BlockUtils.isPlacableBlockItem(stack.getItem()) ? stack.getCount() : -1;
+            case 4 -> (!isCombatTrash(stack) && BlockUtils.isPlacableBlockItem(stack.getItem())) ? stack.getCount() : -1;
             case 5 -> stack.isOf(Items.ENDER_PEARL) ? stack.getCount() : -1;
             case 6 -> stack.isOf(Items.SNOWBALL) || stack.isOf(Items.EGG) ? stack.getCount() : -1;
             case 7 -> stack.isOf(Items.BOW) ? stack.getMaxDamage() - stack.getDamage() : -1;
-            case 8 -> stack.isOf(Items.FISHING_ROD) ? stack.getMaxDamage() - stack.getDamage() : -1;
-            case 9 -> stack.isOf(Items.WATER_BUCKET) ? 1 : -1;
-            case 10 -> stack.isOf(Items.LAVA_BUCKET) ? 1 : -1;
-            case 11 -> stack.contains(DataComponentTypes.FOOD)
+            case 8 -> stack.isOf(Items.WATER_BUCKET) ? 1 : -1;
+            case 9 -> stack.contains(DataComponentTypes.FOOD)
                     && !(keepGapple.value && isGoldenApple(stack)) ? InventoryScores.getFoodScore(stack) : -1;
-            case 12 -> isGoldenApple(stack) ? stack.getCount() : -1;
+            case 10 -> isGoldenApple(stack) ? stack.getCount() : -1;
             default -> -1;
         };
     }

@@ -59,13 +59,20 @@ public final class MoonShadowRenderer {
     private static final FloatBuffer clearColorBuf = BufferUtils.createFloatBuffer(4);
     private static final IntBuffer colorMaskBuf = BufferUtils.createIntBuffer(4);
 
-    private record CacheKey(int wPx, int hPx, int rHalfPx, int spreadHalfPx, int rgb) {}
+    private record CacheKey(int bakeWPx, int bakeHPx, int rHalfPx, int spreadHalfPx, int rgb) {}
     private static final class CacheEntry {
         final int texId;
         final float pad;
-        CacheEntry(int texId, float pad) {
+        final float bakeW;
+        final float bakeH;
+        final float cornerRoom;
+
+        CacheEntry(int texId, float pad, float bakeW, float bakeH, float cornerRoom) {
             this.texId = texId;
             this.pad = pad;
+            this.bakeW = bakeW;
+            this.bakeH = bakeH;
+            this.cornerRoom = cornerRoom;
         }
     }
     private static final LinkedHashMap<CacheKey, CacheEntry> LRU_CACHE = new LinkedHashMap<>(64, 0.75F, true);
@@ -309,22 +316,31 @@ public final class MoonShadowRenderer {
         if (w <= 1.0F || h <= 1.0F || spreadPx <= 0.5F || alpha <= 0.005F) return;
 
         float clampedSpread = MathHelper.clamp(spreadPx, 2.0F, 42.0F);
-        float clampedRadius = Math.max(0.0F, cornerRadius);
+        float clampedRadius = Math.min(Math.max(0.0F, cornerRadius), Math.min(w, h) * 0.5F);
         float clampedAlpha = MathHelper.clamp(alpha, 0.0F, 2.4F);
         int maskedRgb = rgb & 0x00FFFFFF;
 
+        // 9-Slice Pixel-Uniform Dual-Kawase: clamp virtual bake dimensions to 2*(r+6)+24 so giant ClickGUI windows
+        // (920x580) bake at the EXACT SAME supersampled texel density & blur spread as compact HUD cards (150x110)!
+        // Eliminates 256x256 downscale blockiness and hard edge-clamped boxy halos around ClickGUI!
+        float pad = Math.max(18.0F, clampedSpread * 2.55F);
+        float cornerRoom = clampedRadius + 6.0F;
+        float maxBakeSpan = cornerRoom * 2.0F + 24.0F;
+        float bakeW = Math.min(w, maxBakeSpan);
+        float bakeH = Math.min(h, maxBakeSpan);
+
         CacheKey key = new CacheKey(
-                Math.round(w),
-                Math.round(h),
+                Math.max(4, (Math.round(bakeW) + 2) & ~3),
+                Math.max(4, (Math.round(bakeH) + 2) & ~3),
                 Math.round(clampedRadius * 2.0F),
                 Math.round(clampedSpread * 2.0F),
                 maskedRgb
         );
 
-        // Fast path: LRU cache hit! Zero FBO switches, zero glGetInteger stalls, single quad draw!
+        // Fast path: LRU cache hit! Zero FBO switches, zero glGetInteger stalls, single 9-slice draw!
         CacheEntry cached = initialized ? LRU_CACHE.get(key) : null;
         if (cached != null) {
-            compositeShadowTexture(cached.texId, x, y, w, h, cached.pad, clampedAlpha);
+            compositeShadowTexture(cached, x, y, w, h, clampedAlpha);
             return;
         }
 
@@ -368,13 +384,13 @@ public final class MoonShadowRenderer {
                 cmB = colorMaskBuf.get(2) != 0, cmA = colorMaskBuf.get(3) != 0;
 
         int bakedTex = 0;
-        float pad = Math.max(16.0F, clampedSpread * 2.35F);
+        CacheEntry createdEntry = null;
         try {
             if (!ensureInitialized()) return;
 
             int iterations = clampedSpread >= 10.0F ? 3 : 2;
-            float outerW = w + pad * 2.0F;
-            float outerH = h + pad * 2.0F;
+            float outerW = bakeW + pad * 2.0F;
+            float outerH = bakeH + pad * 2.0F;
             float baseOffset = clampedSpread * (iterations == 3 ? 0.22F : 0.32F);
             float offX = MathHelper.clamp(baseOffset * (BASE_SIZE / outerW), 0.35F, 8.0F);
             float offY = MathHelper.clamp(baseOffset * (BASE_SIZE / outerH), 0.35F, 8.0F);
@@ -405,14 +421,14 @@ public final class MoonShadowRenderer {
             glBindSampler(TEX_UNIT_SRC, 0);
             glBindSampler(TEX_UNIT_STENCIL, 0);
 
-            // 1) Crisp anti-aliased rounded-rect source mask
+            // 1) Crisp anti-aliased rounded-rect source mask at uniform pixel density
             glBindFramebuffer(GL_FRAMEBUFFER, sourceFbo);
             glViewport(0, 0, BASE_SIZE, BASE_SIZE);
             glClearColor(0.0F, 0.0F, 0.0F, 0.0F);
             glClear(GL_COLOR_BUFFER_BIT);
             glUseProgram(maskProgram);
             glUniform2f(maskSizeLoc, outerW, outerH);
-            glUniform2f(maskRectSizeLoc, w, h);
+            glUniform2f(maskRectSizeLoc, bakeW, bakeH);
             glUniform1f(maskRadiusLoc, clampedRadius);
             glUniform4f(maskColorLoc, r, g, b, 1.0F);
             glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
@@ -464,7 +480,8 @@ public final class MoonShadowRenderer {
                 glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
             }
 
-            LRU_CACHE.put(key, new CacheEntry(bakedTex, pad));
+            createdEntry = new CacheEntry(bakedTex, pad, bakeW, bakeH, cornerRoom);
+            LRU_CACHE.put(key, createdEntry);
         } finally {
             glActiveTexture(GL_TEXTURE0 + TEX_UNIT_STENCIL);
             glBindTexture(GL_TEXTURE_2D, prevTexStencil);
@@ -495,12 +512,13 @@ public final class MoonShadowRenderer {
             if (prevBlend) glEnable(GL_BLEND); else glDisable(GL_BLEND);
         }
 
-        if (bakedTex != 0) {
-            compositeShadowTexture(bakedTex, x, y, w, h, pad, clampedAlpha);
+        if (createdEntry != null) {
+            compositeShadowTexture(createdEntry, x, y, w, h, clampedAlpha);
         }
     }
 
-    private static void compositeShadowTexture(int texId, float x, float y, float w, float h, float pad, float alpha) {
+    private static void compositeShadowTexture(CacheEntry entry, float x, float y, float w, float h, float alpha) {
+        float pad = entry.pad;
         float ox = x - pad;
         float oy = y - pad;
         float outerW = w + pad * 2.0F;
@@ -512,14 +530,50 @@ public final class MoonShadowRenderer {
         CoreRenderer.defaultBlendFunc();
         CoreRenderer.enableTexture();
         glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, texId);
+        glBindTexture(GL_TEXTURE_2D, entry.texId);
         CoreRenderer.color4f(1.0F, 1.0F, 1.0F, drawAlpha);
-        CoreRenderer.begin(GL_TRIANGLE_STRIP);
-        CoreRenderer.texCoord2f(0.0F, 1.0F); CoreRenderer.vertex2f(ox, oy);
-        CoreRenderer.texCoord2f(0.0F, 0.0F); CoreRenderer.vertex2f(ox, oy + outerH);
-        CoreRenderer.texCoord2f(1.0F, 1.0F); CoreRenderer.vertex2f(ox + outerW, oy);
-        CoreRenderer.texCoord2f(1.0F, 0.0F); CoreRenderer.vertex2f(ox + outerW, oy + outerH);
-        CoreRenderer.end();
+
+        boolean needsNineSlice = (w > entry.bakeW + 1.0F) || (h > entry.bakeH + 1.0F);
+        if (!needsNineSlice) {
+            CoreRenderer.begin(GL_TRIANGLE_STRIP);
+            CoreRenderer.texCoord2f(0.0F, 1.0F); CoreRenderer.vertex2f(ox, oy);
+            CoreRenderer.texCoord2f(0.0F, 0.0F); CoreRenderer.vertex2f(ox, oy + outerH);
+            CoreRenderer.texCoord2f(1.0F, 1.0F); CoreRenderer.vertex2f(ox + outerW, oy);
+            CoreRenderer.texCoord2f(1.0F, 0.0F); CoreRenderer.vertex2f(ox + outerW, oy + outerH);
+            CoreRenderer.end();
+        } else {
+            float outerBakeW = entry.bakeW + pad * 2.0F;
+            float outerBakeH = entry.bakeH + pad * 2.0F;
+            float bx = Math.min(Math.min(outerBakeW, outerW) * 0.5F - 1.0F, pad + entry.cornerRoom);
+            float by = Math.min(Math.min(outerBakeH, outerH) * 0.5F - 1.0F, pad + entry.cornerRoom);
+            float uL = MathHelper.clamp(bx / outerBakeW, 0.05F, 0.48F);
+            float uR = 1.0F - uL;
+            float vB = MathHelper.clamp(by / outerBakeH, 0.05F, 0.48F);
+            float vT = 1.0F - vB;
+
+            float[] xs = {ox, ox + bx, ox + outerW - bx, ox + outerW};
+            float[] ys = {oy, oy + by, oy + outerH - by, oy + outerH};
+            float[] us = {0.0F, uL, uR, 1.0F};
+            float[] vs = {1.0F, vT, vB, 0.0F};
+
+            // 8 outer border quads (skip center cell (1,1) which is 100% stenciled out inside the panel!)
+            CoreRenderer.begin(GL_QUADS);
+            for (int row = 0; row < 3; row++) {
+                for (int col = 0; col < 3; col++) {
+                    if (row == 1 && col == 1) continue;
+                    float x0 = xs[col], x1 = xs[col + 1];
+                    float y0 = ys[row], y1 = ys[row + 1];
+                    if (x1 <= x0 + 0.01F || y1 <= y0 + 0.01F) continue;
+                    float u0 = us[col], u1 = us[col + 1];
+                    float v0 = vs[row], v1 = vs[row + 1];
+                    CoreRenderer.texCoord2f(u0, v0); CoreRenderer.vertex2f(x0, y0);
+                    CoreRenderer.texCoord2f(u0, v1); CoreRenderer.vertex2f(x0, y1);
+                    CoreRenderer.texCoord2f(u1, v1); CoreRenderer.vertex2f(x1, y1);
+                    CoreRenderer.texCoord2f(u1, v0); CoreRenderer.vertex2f(x1, y0);
+                }
+            }
+            CoreRenderer.end();
+        }
         CoreRenderer.color4f(1.0F, 1.0F, 1.0F, 1.0F);
         TextureImpl.unbind();
     }

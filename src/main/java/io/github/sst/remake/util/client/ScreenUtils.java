@@ -33,6 +33,7 @@ public class ScreenUtils implements IMinecraft {
 
     static {
         // Minecraft Screen (Holder) -> Sigma Screen
+        replacementScreens.put(JelloMainMenuHolder.class, MainMenuScreen.class);
         replacementScreens.put(TitleScreen.class, MainMenuScreen.class);
         replacementScreens.put(KeybindsHolder.class, KeyboardScreen.class);
         replacementScreens.put(OptionsHolder.class, OptionsScreen.class);
@@ -62,13 +63,14 @@ public class ScreenUtils implements IMinecraft {
         } else if (!replacementScreens.containsKey(screen.getClass())) {
             return null;
         } else {
-            if (screen instanceof TitleScreen
+            boolean isMainMenu = (screen instanceof JelloMainMenuHolder || screen instanceof TitleScreen);
+            if (isMainMenu
                     && Client.INSTANCE.moduleManager != null
                     && !Client.INSTANCE.moduleManager.isModeSelected()
                     && !isAutomatedSmokeRun()) {
                 return new VisualSelectScreen();
             }
-            if (screen instanceof TitleScreen && VisualThemeModule.isAetheris()) {
+            if (isMainMenu && VisualThemeModule.isAetheris()) {
                 return new io.github.sst.remake.gui.screen.aetheris.AetherisMainMenuScreen();
             }
             if (screen instanceof ClickGuiHolder && VisualThemeModule.isAetheris()) {

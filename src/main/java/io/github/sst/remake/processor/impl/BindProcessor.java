@@ -27,12 +27,18 @@ import java.util.Map;
 public final class BindProcessor extends Processor implements IMinecraft {
     public void save(JsonObject object) {
         JsonObject moduleBinds = new JsonObject();
+        JsonObject bypassBinds = new JsonObject();
         for (Module module : Client.INSTANCE.moduleManager.allModules) {
             if (module.keycode != 0) {
-                moduleBinds.addProperty(module.name, module.keycode);
+                if (module.scope == io.github.sst.remake.module.ModuleScope.BYPASS) {
+                    bypassBinds.addProperty(module.name, module.keycode);
+                } else {
+                    moduleBinds.addProperty(module.name, module.keycode);
+                }
             }
         }
         object.add("Modules", moduleBinds);
+        object.add("BypassModules", bypassBinds);
 
         JsonObject screenBinds = new JsonObject();
         for (Map.Entry<Class<? extends Screen>, Integer> entry : BindUtils.SCREEN_BINDINGS.entrySet()) {
@@ -48,9 +54,25 @@ public final class BindProcessor extends Processor implements IMinecraft {
         if (object.has("Modules")) {
             JsonObject moduleBinds = object.getAsJsonObject("Modules");
             for (Map.Entry<String, JsonElement> entry : moduleBinds.entrySet()) {
-                Module module = Client.INSTANCE.moduleManager.getAnyModule(entry.getKey());
-                if (module != null) {
-                    module.setKeycode(entry.getValue().getAsInt());
+                for (Module module : Client.INSTANCE.moduleManager.allModules) {
+                    if (module.scope != io.github.sst.remake.module.ModuleScope.BYPASS
+                            && module.name.equalsIgnoreCase(entry.getKey())) {
+                        module.setKeycode(entry.getValue().getAsInt());
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (object.has("BypassModules")) {
+            JsonObject bypassBinds = object.getAsJsonObject("BypassModules");
+            for (Map.Entry<String, JsonElement> entry : bypassBinds.entrySet()) {
+                for (Module module : Client.INSTANCE.moduleManager.allModules) {
+                    if (module.scope == io.github.sst.remake.module.ModuleScope.BYPASS
+                            && module.name.equalsIgnoreCase(entry.getKey())) {
+                        module.setKeycode(entry.getValue().getAsInt());
+                        break;
+                    }
                 }
             }
         }

@@ -334,8 +334,14 @@ public final class AetherisDynamicIsland implements IMinecraft {
     private float smoothedFlyBps = 0.0F;
     private int smoothedStrafeWinPct = 50;
 
-    private static final float MORPH_DURATION_SEC = 0.48F;
-    private static final float MORPH_SWAP_T = 0.42F;
+    private static final float MORPH_DURATION_SEC = 0.54F;
+    private static final float MORPH_SWAP_T = 0.36F;
+    private static final float FLIP_SWAP_T = 0.50F;
+    private static final float IMPACT_START_T = 0.58F;
+
+    private static float activeSwapT() {
+        return VisualThemeModule.isIslandFlipAnim() ? FLIP_SWAP_T : MORPH_SWAP_T;
+    }
 
     public void setDemoStateForSmoke(IslandState state, String text, float progress) {
         this.forcedDemoState = state;
@@ -583,7 +589,7 @@ public final class AetherisDynamicIsland implements IMinecraft {
     }
 
     public boolean isInEffectHandoff() {
-        return handoffPhase == HandoffPhase.LEAVING_EFFECT && morphProgress < MORPH_SWAP_T;
+        return handoffPhase == HandoffPhase.LEAVING_EFFECT && morphProgress < activeSwapT();
     }
 
     /**
@@ -707,27 +713,28 @@ public final class AetherisDynamicIsland implements IMinecraft {
         }
 
         // 3) Advance exact 1:1 lock-step Effect HUD <-> Island Pill handoff synced directly to morphProgress!
+        float swapT = activeSwapT();
         switch (handoffPhase) {
             case ENTERING_EFFECT -> {
-                float uOut = MathHelper.clamp(morphProgress / MORPH_SWAP_T, 0.0F, 1.0F);
+                float uOut = MathHelper.clamp(morphProgress / swapT, 0.0F, 1.0F);
                 syncedEffectHudAlpha = 1.0F - smoothstep(uOut);
                 pillVisibility = 1.0F;
-                if (morphProgress >= MORPH_SWAP_T) {
+                if (morphProgress >= swapT) {
                     syncedEffectHudAlpha = 0.0F;
                     handoffPhase = HandoffPhase.NONE;
                 }
             }
             case LEAVING_EFFECT -> {
-                if (morphProgress < MORPH_SWAP_T) {
-                    // Outgoing flip half (0 -> 0.42): EXACT 1:1 mirror — Effect HUD fades IN == Effect pill fades OUT!
-                    float uOut = MathHelper.clamp(morphProgress / MORPH_SWAP_T, 0.0F, 1.0F);
+                if (morphProgress < swapT) {
+                    // Outgoing half: EXACT 1:1 mirror — Effect HUD fades IN == Effect pill fades OUT!
+                    float uOut = MathHelper.clamp(morphProgress / swapT, 0.0F, 1.0F);
                     float s = smoothstep(uOut);
                     syncedEffectHudAlpha = s;
                     pillVisibility = 1.0F - s;
                 } else {
-                    // Incoming flip half (0.42 -> 1.0): Effect HUD stays at 1.0 while new Standby pill + GIF flip IN together!
+                    // Incoming half: Effect HUD stays at 1.0 while new Standby pill + GIF appear together!
                     syncedEffectHudAlpha = 1.0F;
-                    float uIn = MathHelper.clamp((morphProgress - MORPH_SWAP_T) / (1.0F - MORPH_SWAP_T), 0.0F, 1.0F);
+                    float uIn = MathHelper.clamp((morphProgress - swapT) / (1.0F - swapT), 0.0F, 1.0F);
                     pillVisibility = smoothstep(Math.min(1.0F, uIn * 1.25F));
                     if (morphProgress >= 0.999F) {
                         pillVisibility = 1.0F;
@@ -756,7 +763,9 @@ public final class AetherisDynamicIsland implements IMinecraft {
         if (ease <= 0.01F) return;
 
         // Exact-ms simultaneous visibility gate: never render the Island pill without its perched GIF ready!
-        boolean inOutgoing = morphProgress < MORPH_SWAP_T;
+        boolean flipMode = VisualThemeModule.isIslandFlipAnim();
+        float swapT = flipMode ? FLIP_SWAP_T : MORPH_SWAP_T;
+        boolean inOutgoing = morphProgress < swapT;
         String shownClipKey = inOutgoing ? previousClipKey : activeClipKey;
         AnimatedGifIcon shownIcon = getClipIconWithFallback(shownClipKey);
         if (shownIcon == null) return;
@@ -808,12 +817,10 @@ public final class AetherisDynamicIsland implements IMinecraft {
             animatedBlockRatio = AetherisPalette.approach(animatedBlockRatio, targetRatio, 13.0F, dt);
         }
 
-        // Compute adaptive target pill width (auto-elongates so even the widest 4-member Bocchi GIF stands solidly on the flat black island deck!)
+        // Compute adaptive target pill width (smoothly glides across state switches without waiting for swap!)
         float targetPillW = computeTargetPillWidth(liveResolved, getClipIconWithFallback(activeClipKey));
-        if (!inOutgoing) {
-            animatedPillW = AetherisPalette.approach(animatedPillW, targetPillW, 15.0F, dt);
-        }
-        float displayPillW = Math.round(inOutgoing ? previousPillW : animatedPillW);
+        animatedPillW = AetherisPalette.approach(animatedPillW, targetPillW, 13.5F, dt);
+        float displayPillW = Math.round(animatedPillW);
         float pillH = (shownResolved.state == IslandState.CHEST && !shownResolved.chestItems.isEmpty()) ? 40.0F : 38.0F;
         float iconHeadroom = 52.0F;
         float totalBoxW = Math.max(displayPillW, 168.0F);
@@ -830,31 +837,35 @@ public final class AetherisDynamicIsland implements IMinecraft {
         float timeSec = (frameNowMs % 86_400_000L) / 1000.0F;
         float breath = 0.88F + 0.12F * (float) Math.sin(timeSec * 2.3F);
 
-        // Compute ONE shared bundled 3D FlipPose driving BOTH the Island pill AND the perched GIF in 1:1 lock-step!
+        // Compute active Island switch choreography: Bounce (subtle downward dip) OR Flip (bundled 3D coin flip)
         FlipPose pose = computeBundledFlipPose(timeSec);
 
         // Pill visibility: locked to exact-ms shared ease & Effect handoff mirror
         float pillVisEase = MathHelper.clamp(pillVisibility, 0.0F, 1.0F);
         float pillAlpha = ease * pillVisEase * pose.pillAlphaMul;
         float iconAlpha = ease * pose.iconAlphaMul;
+        float contentAlpha = flipMode ? pillAlpha : (pillAlpha * computeContentCrossfadeAlpha(morphProgress));
 
         // Soft focused icon halo behind perched character & upper glass curve
         drawRadialGlow(centerX, pillY - 12.0F, 54.0F, 42.0F, 0.03F, 0.04F, 0.06F, 0.28F * ease);
-        drawRadialGlow(centerX, pillY - 5.0F, 68.0F + pose.morphFlash * 20.0F, 50.0F + pose.morphFlash * 14.0F,
-                glowRgb[0], glowRgb[1], glowRgb[2], (0.28F * breath + 0.28F * pose.morphFlash) * ease);
+        drawRadialGlow(centerX, pillY - 5.0F + pose.pillLiftY, 68.0F + pose.morphFlash * 16.0F, 50.0F + pose.morphFlash * 11.0F,
+                glowRgb[0], glowRgb[1], glowRgb[2], (0.28F * breath + 0.20F * pose.morphFlash) * ease);
 
-        // 1) Draw Figure 2 Smoked-Glass Island Pill + Concentric Flowing Badge + Kinetic Typography WITH BUNDLED 3D FLIP!
+        // 1) Draw Figure 2 Smoked-Glass Island Pill — applies either Bounce impact squash or 3D Flip foreshortening!
         if (pillAlpha > 0.015F) {
             float drawPillX = centerX - displayPillW * 0.5F;
             float drawPillY = pillY + pose.pillLiftY;
             float pivotX = centerX;
             float pivotY = drawPillY + pillH * 0.5F;
-            boolean flipping = morphProgress < 0.998F;
+            boolean transformPill = morphProgress < 0.998F && (
+                    Math.abs(pose.pillScaleX - 1.0F) > 0.001F
+                            || Math.abs(pose.pillScaleY - 1.0F) > 0.001F
+                            || Math.abs(pose.pillRollDeg) > 0.05F);
 
             StateManager.pushMatrix();
-            if (flipping) {
+            if (transformPill) {
                 StateManager.translatef(pivotX, pivotY, 0.0F);
-                if (Math.abs(pose.pillRollDeg) > 0.02F) {
+                if (Math.abs(pose.pillRollDeg) > 0.05F) {
                     StateManager.rotatef(pose.pillRollDeg, 0.0F, 0.0F, 1.0F);
                 }
                 StateManager.scalef(pose.pillScaleX, pose.pillScaleY, 1.0F);
@@ -862,18 +873,21 @@ public final class AetherisDynamicIsland implements IMinecraft {
             }
 
             drawFigure2GlassPill(drawPillX, drawPillY, displayPillW, pillH, centerX, breath, pose.morphFlash, false, pillAlpha);
-            drawPillInterior(shownResolved, drawPillX, drawPillY, displayPillW, pillH, centerX, timeSec, pose.pillScaleX, pillAlpha);
+            if (contentAlpha > 0.02F) {
+                drawPillInterior(shownResolved, drawPillX, drawPillY, displayPillW, pillH, centerX, timeSec,
+                        flipMode ? pose.pillScaleX : 1.0F, contentAlpha);
+            }
 
             StateManager.popMatrix();
         }
 
-        // 1.5) Compact single-line Lyrics sub-row directly underneath the Dynamic Island (only when lyrics exist!)
+        // 1.5) Compact single-line Lyrics sub-row directly underneath the Dynamic Island (rides subtle impact dip smoothly!)
         String activeLyric = LyricsManager.INSTANCE.currentLyricLine();
         boolean showLyric = !activeLyric.isBlank();
         lyricRowAnim = AetherisPalette.approach(lyricRowAnim, showLyric ? 1.0F : 0.0F, showLyric ? 13.0F : 15.0F, dt);
         float lyricEase = AetherisPalette.fluentEase(lyricRowAnim) * ease * pillVisEase;
         if (showLyric && lyricEase > 0.015F) {
-            drawIslandLyricsSubRow(centerX, pillY + pillH + 5.0F, activeLyric,
+            drawIslandLyricsSubRow(centerX, pillY + pose.pillLiftY * 0.72F + pillH + 5.0F, activeLyric,
                     LyricsManager.INSTANCE.currentLyricLineData(),
                     LyricsManager.INSTANCE.currentPlaybackPositionMs(),
                     lyricEase, dt);
@@ -889,67 +903,152 @@ public final class AetherisDynamicIsland implements IMinecraft {
             lastNextWordTugPx = 0.0F;
         }
 
-        // 2) Draw perched transparent animated Bocchi GIF using the EXACT SAME bundled 3D FlipPose & frameNowMs!
+        // 2) Draw perched transparent animated Bocchi GIF with coordinated hop-out / drop-in / impact-squash animation!
         drawMorphingAnimatedIcon(shownIcon, iconTex, centerX, pillY, pose, iconAlpha);
     }
 
-    /**
-     * Computes a unified 3D kinetic flip pose shared by BOTH the Dynamic Island pill AND the perched GIF:
-     * - Outgoing (0 -> 0.42): accelerates smoothly into an 88° edge-on spin with slight upward lift & roll
-     * - Crossover (0.42): instantaneous swap of BOTH icon & pill content with luminous specular burst
-     * - Incoming (0.42 -> 1.0): damped harmonic spring swing (-88° -> +11° -> 0°) with elastic settle!
-     */
-    private FlipPose computeBundledFlipPose(float timeSec) {
-        float idleBob = (float) Math.sin(timeSec * 2.5F) * 1.4F;
-        float idleTilt = (float) Math.sin(timeSec * 1.45F) * 1.8F;
-        float morphFlash = (morphProgress < 1.0F)
-                ? (float) Math.exp(-Math.pow((morphProgress - MORPH_SWAP_T) / 0.13F, 2.0))
-                : 0.0F;
+    private static float computeContentCrossfadeAlpha(float progress) {
+        if (progress >= 0.998F) return 1.0F;
+        if (progress < MORPH_SWAP_T) {
+            float u = MathHelper.clamp((progress - 0.14F) / (MORPH_SWAP_T - 0.14F), 0.0F, 1.0F);
+            return 1.0F - u * u * (3.0F - 2.0F * u);
+        }
+        float v = MathHelper.clamp((progress - MORPH_SWAP_T) / 0.22F, 0.0F, 1.0F);
+        return v * v * (3.0F - 2.0F * v);
+    }
 
-        if (morphProgress >= 0.998F) {
+    /**
+     * Evaluates the coordinated subtle drop-bounce choreography (inspired by the reference recording,
+     * calibrated to a refined, smaller amplitude):
+     * - Phase 1 [0.00..0.36]: Outgoing Bocchi GIF gently hops up (-4.2px), tucks & fades out; pill stays calm (no flip!).
+     * - Phase 2 [0.36..0.58]: Incoming Bocchi GIF appears at apex (-5.0px), fades/scales in and drops onto the island deck.
+     * - Phase 3 [0.58..1.00]: Coordinated landing impact — the island pill gently dips downward (+3.0px max, subtle
+     *   2.2% squash) together with the perched GIF and springs smoothly back to rest with zero jitter.
+     */
+    public static float[] evaluateDropBounceSample(float progress) {
+        FlipPose p = computeDropBouncePose(progress, 0.0F);
+        return new float[]{p.iconLiftY, p.pillLiftY, p.pillScaleX, p.pillScaleY, p.pillRollDeg, p.iconScaleX, p.iconScaleY};
+    }
+
+    /**
+     * Evaluates the classic bundled 3D Flip choreography (Island pill + perched Bocchi GIF flip
+     * in lock-step 0° -> 88° -> swap at 0.50 -> -88° -> 0° with elastic settle).
+     */
+    public static float[] evaluateFlipModeSample(float progress) {
+        FlipPose p = computeFlipModePose(progress, 0.0F);
+        return new float[]{p.yawDeg, p.pillScaleX, p.pillScaleY, p.pillRollDeg, p.iconLiftY, p.pillLiftY, p.morphFlash};
+    }
+
+    private FlipPose computeBundledFlipPose(float timeSec) {
+        return VisualThemeModule.isIslandFlipAnim()
+                ? computeFlipModePose(morphProgress, timeSec)
+                : computeDropBouncePose(morphProgress, timeSec);
+    }
+
+    private static FlipPose computeFlipModePose(float progress, float timeSec) {
+        float idleBob = (float) Math.sin(timeSec * 2.5F) * 1.25F;
+        float idleTilt = (float) Math.sin(timeSec * 1.45F) * 1.5F;
+
+        if (progress >= 0.998F) {
             return new FlipPose(false, 0.0F, idleTilt, 0.0F,
                     1.0F, 1.0F, 1.0F, 1.0F,
                     idleBob, 0.0F, 1.0F, 1.0F, 0.0F);
         }
 
-        boolean inOutgoing = morphProgress < MORPH_SWAP_T;
-        if (inOutgoing) {
-            float u = MathHelper.clamp(morphProgress / MORPH_SWAP_T, 0.0F, 1.0F);
-            float easeIn = u * u * u;
+        float morphFlash = (float) Math.exp(-Math.pow((progress - FLIP_SWAP_T) / 0.12F, 2.0)) * 0.85F;
+        if (progress < FLIP_SWAP_T) {
+            float u = MathHelper.clamp(progress / FLIP_SWAP_T, 0.0F, 1.0F);
+            float easeIn = u * u * (2.0F - u);
             float yawDeg = easeIn * 88.0F;
-            float cosYaw = Math.max(0.045F, (float) Math.cos(Math.toRadians(yawDeg)));
-            float iconRoll = idleTilt * (1.0F - u) + easeIn * 12.5F;
-            float pillRoll = easeIn * 6.5F;
-            float iconSX = 1.0F - 0.14F * u;
-            float iconSY = 1.0F + 0.07F * (float) Math.sin(u * Math.PI) - 0.14F * easeIn;
-            float pillSY = 1.0F + 0.045F * (float) Math.sin(u * Math.PI) - 0.06F * easeIn;
-            float liftArc = -(float) Math.sin(u * Math.PI * 0.75F);
-            float iconAlpha = 1.0F - 0.30F * easeIn;
-            float pillAlpha = 1.0F - 0.24F * easeIn;
-            return new FlipPose(true, yawDeg, iconRoll, pillRoll,
-                    iconSX, iconSY, cosYaw, pillSY,
-                    idleBob + liftArc * 5.0F, liftArc * 3.8F, iconAlpha, pillAlpha, morphFlash);
-        } else {
-            float u = MathHelper.clamp((morphProgress - MORPH_SWAP_T) / (1.0F - MORPH_SWAP_T), 0.0F, 1.0F);
-            float damp = (float) Math.exp(-5.4 * u);
-            float springWave = damp * (float) Math.cos(u * Math.PI * 1.55F);
-            float yawDeg = -88.0F * springWave;
-            float cosYaw = Math.max(0.045F, Math.abs((float) Math.cos(Math.toRadians(yawDeg))));
-            float iconRoll = idleTilt * u - 11.5F * damp * (float) Math.cos(u * Math.PI * 1.25F);
-            float pillRoll = -6.0F * damp * (float) Math.cos(u * Math.PI * 1.25F);
-
-            float pop = (float) Math.exp(-4.8 * u) * (float) Math.sin(u * Math.PI * 2.2F);
-            float grow = 0.78F + 0.22F * AetherisPalette.easeOutBackSoft(Math.min(1.0F, u * 1.15F));
-            float iconSX = grow * (1.0F + 0.12F * pop);
-            float iconSY = grow * (1.0F - 0.09F * pop);
-            float pillSY = (0.92F + 0.08F * AetherisPalette.fluentEase(u)) * (1.0F - 0.045F * pop);
-            float liftIn = -(1.0F - AetherisPalette.fluentEase(u));
-            float iconAlpha = MathHelper.clamp(0.45F + u * 1.4F, 0.0F, 1.0F);
-            float pillAlpha = MathHelper.clamp(0.55F + u * 1.35F, 0.0F, 1.0F);
-            return new FlipPose(false, yawDeg, iconRoll, pillRoll,
-                    iconSX, iconSY, cosYaw, pillSY,
-                    idleBob + liftIn * 5.5F + 1.8F * pop, liftIn * 3.8F + 1.0F * pop, iconAlpha, pillAlpha, morphFlash);
+            float cosYaw = Math.max(0.06F, (float) Math.cos(Math.toRadians(yawDeg)));
+            float liftY = -(float) Math.sin(u * Math.PI * 0.5F) * 3.8F;
+            float rollDeg = easeIn * 4.2F;
+            float scaleY = 1.0F + 0.04F * (float) Math.sin(u * Math.PI);
+            float edgeFade = MathHelper.clamp(cosYaw * 1.35F + 0.12F, 0.14F, 1.0F);
+            return new FlipPose(true, yawDeg, idleTilt * (1.0F - u) + rollDeg * 1.3F, rollDeg * 0.55F,
+                    1.0F, scaleY, cosYaw, scaleY,
+                    idleBob * (1.0F - u) + liftY, liftY * 0.45F, edgeFade, edgeFade, morphFlash);
         }
+
+        float v = MathHelper.clamp((progress - FLIP_SWAP_T) / (1.0F - FLIP_SWAP_T), 0.0F, 1.0F);
+        // Smooth damped spring landing from -88° -> 0° with subtle elastic overshoot
+        float spring = 1.0F - (float) (Math.exp(-5.5 * v) * Math.cos(v * Math.PI * 1.25));
+        float yawDeg = -88.0F * MathHelper.clamp(1.0F - spring, -0.08F, 1.0F);
+        float cosYaw = Math.max(0.06F, (float) Math.cos(Math.toRadians(Math.min(88.0F, Math.abs(yawDeg)))));
+        float liftY = -(1.0F - v) * 3.2F;
+        float rollDeg = -(1.0F - v) * 3.8F;
+        float scaleY = 1.0F + (float) Math.sin(v * Math.PI) * 0.035F;
+        float edgeFade = MathHelper.clamp(cosYaw * 1.35F + 0.12F, 0.14F, 1.0F);
+        return new FlipPose(false, yawDeg, idleTilt * v + rollDeg * 1.2F, rollDeg * 0.55F,
+                1.0F, scaleY, cosYaw, scaleY,
+                idleBob * v + liftY, liftY * 0.45F, edgeFade, edgeFade, morphFlash);
+    }
+
+    private static FlipPose computeDropBouncePose(float progress, float timeSec) {
+        float idleBob = (float) Math.sin(timeSec * 2.5F) * 1.25F;
+        float idleTilt = (float) Math.sin(timeSec * 1.45F) * 1.5F;
+        float morphFlash = (progress < 1.0F)
+                ? (float) Math.exp(-Math.pow((progress - MORPH_SWAP_T) / 0.14F, 2.0)) * 0.72F
+                : 0.0F;
+
+        if (progress >= 0.998F) {
+            return new FlipPose(false, 0.0F, idleTilt, 0.0F,
+                    1.0F, 1.0F, 1.0F, 1.0F,
+                    idleBob, 0.0F, 1.0F, 1.0F, 0.0F);
+        }
+
+        // Phase 1: Outgoing Bocchi GIF light hop-off & dissolve while pill stays calm and level
+        if (progress < MORPH_SWAP_T) {
+            float u = MathHelper.clamp(progress / MORPH_SWAP_T, 0.0F, 1.0F);
+            float easeIn = u * u;
+            float hopUp = -(float) Math.sin(u * Math.PI * 0.65F) * 4.2F;
+            float iconSX = 1.0F - 0.18F * easeIn;
+            float iconSY = 1.0F + 0.05F * (float) Math.sin(u * Math.PI) - 0.14F * easeIn;
+            float yawDeg = easeIn * 36.0F;
+            float iconRoll = idleTilt * (1.0F - u) + 5.0F * easeIn;
+            float iconAlpha = MathHelper.clamp(1.0F - u * u * u, 0.0F, 1.0F);
+            float pillAnticipationY = -(float) Math.sin(u * Math.PI) * 0.45F;
+            return new FlipPose(true, yawDeg, iconRoll, 0.0F,
+                    iconSX, iconSY, 1.0F, 1.0F,
+                    idleBob * (1.0F - u) + hopUp, pillAnticipationY, iconAlpha, 1.0F, morphFlash);
+        }
+
+        // Phase 2: Incoming Bocchi GIF spawns at apex and drops briskly onto the island top deck
+        if (progress < IMPACT_START_T) {
+            float d = MathHelper.clamp((progress - MORPH_SWAP_T) / (IMPACT_START_T - MORPH_SWAP_T), 0.0F, 1.0F);
+            float dropAccel = d * d;
+            float dropY = -5.0F * (1.0F - dropAccel);
+            float scaleBase = 0.82F + 0.20F * AetherisPalette.fluentEase(d);
+            float stretch = (float) Math.sin(d * Math.PI) * 0.045F;
+            float iconSX = scaleBase - stretch;
+            float iconSY = scaleBase + stretch;
+            float yawDeg = -32.0F * (1.0F - AetherisPalette.fluentEase(d));
+            float iconRoll = -4.5F * (1.0F - d);
+            float iconAlpha = MathHelper.clamp(0.22F + d * 1.15F, 0.0F, 1.0F);
+            return new FlipPose(false, yawDeg, iconRoll, 0.0F,
+                    iconSX, iconSY, 1.0F, 1.0F,
+                    dropY, 0.0F, iconAlpha, 1.0F, morphFlash);
+        }
+
+        // Phase 3: Coordinated subtle downward impact dip + soft critically-damped spring settle
+        float k = MathHelper.clamp((progress - IMPACT_START_T) / (1.0F - IMPACT_START_T), 0.0F, 1.0F);
+        float impactWave = (float) (Math.exp(-4.6 * k) * Math.sin(k * Math.PI * 1.75));
+        float positiveImpact = Math.max(0.0F, impactWave);
+
+        // Refined subtle bounce: max ~2.8px downward dip, gentle -0.24px spring settle, zero jitter
+        float pillDipY = impactWave * 7.6F;
+        float pillSX = 1.0F + positiveImpact * 0.052F;
+        float pillSY = 1.0F - positiveImpact * 0.080F;
+
+        // Perched Bocchi GIF rides the exact same downward dip + soft landing cushion
+        float iconDipY = idleBob * k + pillDipY + positiveImpact * 1.5F;
+        float iconSX = 1.0F + impactWave * 0.12F;
+        float iconSY = 1.0F - impactWave * 0.13F;
+        float iconRoll = idleTilt * k;
+
+        return new FlipPose(false, 0.0F, iconRoll, 0.0F,
+                iconSX, iconSY, pillSX, pillSY,
+                iconDipY, pillDipY, 1.0F, 1.0F, morphFlash * (1.0F - k));
     }
 
     private static float computeIconDrawWidth(AnimatedGifIcon gif) {
@@ -1662,25 +1761,16 @@ public final class AetherisDynamicIsland implements IMinecraft {
         float[] ny = new float[totalPts];
         buildStadiumPerimeter(x, y, w, h, radius, segsPerCorner, px, py, nx, ny);
 
-        // Pass 1: Real Gaussian blur clipped strictly INSIDE inset stencil (-1.25px)
-        float inset = 1.25F;
-        if (w > inset * 2.5F && h > inset * 2.5F) {
-            RenderUtils.beginRoundedStencil(x + inset, y + inset, w - inset * 2.0F, h - inset * 2.0F,
-                    Math.max(1.0F, radius - inset));
-            try {
-                if (Client.INSTANCE.configManager.hqBlur) {
-                    HudProcessor.registerBlurArea((int) x, (int) y, (int) w, (int) h);
-                    HudProcessor.renderFinalBlur();
-                }
-            } finally {
-                RenderUtils.endRoundedStencil();
-            }
+        // Pass 1: Single-pass analytical SDF AA frosted blur (zero binary stencil!)
+        if (w > 4.0F && h > 4.0F && Client.INSTANCE.configManager.hqBlur) {
+            CoreRenderer.drawAcrylicGlassSDF(x, y, w, h, radius, 0x0A0C10, 0.0F, alpha, 0, 0.0F, true);
         }
 
         // Pass 2: Silky anti-aliased dark obsidian smoked-glass body (drawn OUTSIDE stencil with 1.35px AA feather!)
         drawAntiAliasedSmokedGlassBody(x, y, w, h, px, py, nx, ny, alpha);
 
         // Pass 3: Focused refracted icon light pool & subtle recessed progress bar inside the glass
+        float inset = 1.25F;
         if (w > inset * 2.5F && h > inset * 2.5F) {
             RenderUtils.beginRoundedStencil(x + inset, y + inset, w - inset * 2.0F, h - inset * 2.0F,
                     Math.max(1.0F, radius - inset));

@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public final class ConfigManager extends Manager implements IMinecraft {
+    private List<Profile> hvhProfiles;
+    private List<Profile> bypassProfiles;
     public List<Profile> profiles;
     public Profile currentProfile;
 
@@ -45,11 +47,17 @@ public final class ConfigManager extends Manager implements IMinecraft {
             ConfigUtils.PROFILES_FOLDER.mkdirs();
         }
 
-        profiles = ConfigUtils.listAllProfiles();
+        if (!ConfigUtils.BYPASS_PROFILES_FOLDER.exists()) {
+            ConfigUtils.BYPASS_PROFILES_FOLDER.mkdirs();
+        }
+
+        hvhProfiles = ConfigUtils.listProfilesForMode(ClientPlayMode.HVH);
+        bypassProfiles = ConfigUtils.listProfilesForMode(ClientPlayMode.BYPASS);
+        profiles = profilesForMode(Client.INSTANCE.moduleManager.getActiveMode());
         loadClientConfig();
         Client.INSTANCE.accountStorage.loadAlts();
         loadProfile(Boolean.getBoolean("jello.monetGarden") && doesProfileExist("Monet Garden")
-                ? "Monet Garden" : "Default");
+                ? "Monet Garden" : Client.INSTANCE.moduleManager.getActiveMode().defaultProfileName);
         loadScreenConfig();
     }
 
@@ -57,14 +65,19 @@ public final class ConfigManager extends Manager implements IMinecraft {
     public void shutdown() {
         saveClientConfig();
 
-        if (currentProfile != null) {
+        ClientPlayMode activeMode = Client.INSTANCE.moduleManager.getActiveMode();
+        if (currentProfile != null && currentProfile.mode == activeMode) {
             saveProfile(currentProfile, false);
         } else {
-            saveProfile("Default", Client.INSTANCE.moduleManager.getJson(), false);
+            saveProfile(new Profile(activeMode.defaultProfileName, Client.INSTANCE.moduleManager.getJson(), activeMode), false);
         }
 
         Client.INSTANCE.accountStorage.saveAlts();
         saveScreenConfig(true);
+    }
+
+    private List<Profile> profilesForMode(ClientPlayMode mode) {
+        return mode == ClientPlayMode.BYPASS ? bypassProfiles : hvhProfiles;
     }
 
     public void renameProfile(Profile from, String to) {
@@ -75,22 +88,26 @@ public final class ConfigManager extends Manager implements IMinecraft {
     }
 
     public void deleteProfile(Profile profile) {
-        if (profiles.contains(profile)) {
-            profiles.remove(profile);
+        if (profile == null) return;
+        List<Profile> bucket = profilesForMode(profile.mode);
+        if (bucket.contains(profile)) {
+            bucket.remove(profile);
             if (ConfigUtils.deleteProfile(profile)) {
                 if (currentProfile == profile) {
                     currentProfile = null;
                 }
-                loadProfile("Default");
+                loadProfile(Client.INSTANCE.moduleManager.getActiveMode().defaultProfileName);
             }
-            Client.LOGGER.info("Removed & deleted profile '{}'", profile.name);
+            Client.LOGGER.info("Removed & deleted {} profile '{}'", profile.mode.displayName, profile.name);
         } else {
             Client.LOGGER.info("Profile '{}' doesn't exist anymore", profile.name);
         }
     }
 
     public void loadModeDefaultProfile(ClientPlayMode mode) {
-        String profileName = mode.defaultProfileName;
+        ClientPlayMode targetMode = mode != null ? mode : ClientPlayMode.HVH;
+        this.profiles = profilesForMode(targetMode);
+        String profileName = targetMode.defaultProfileName;
         Profile existing = this.profiles.stream()
                 .filter(prof -> prof.name.equals(profileName))
                 .findFirst()
@@ -100,10 +117,10 @@ public final class ConfigManager extends Manager implements IMinecraft {
             loadProfile(existing);
             return;
         }
-        Profile created = new Profile(profileName, Client.INSTANCE.moduleManager.getJson());
-        this.profiles.add(created);
+        Profile created = new Profile(profileName, Client.INSTANCE.moduleManager.getJson(), targetMode);
         this.currentProfile = created;
-        Client.LOGGER.info("Initialized fresh profile '{}' for {} mode", profileName, mode.displayName);
+        saveProfile(created, true);
+        Client.LOGGER.info("Initialized fresh profile '{}' for {} mode", profileName, targetMode.displayName);
     }
 
     public void loadProfile(String name) {
@@ -113,7 +130,8 @@ public final class ConfigManager extends Manager implements IMinecraft {
             return;
         }
 
-        Client.LOGGER.info("Profile by the name '{}' not found", name);
+        Client.LOGGER.info("Profile by the name '{}' not found in {} mode",
+                name, Client.INSTANCE.moduleManager.getActiveMode().displayName);
     }
 
     public void loadProfile(Profile profile) {
@@ -121,17 +139,30 @@ public final class ConfigManager extends Manager implements IMinecraft {
             return;
         }
 
-        if (currentProfile != null) {
+        ClientPlayMode activeMode = Client.INSTANCE.moduleManager.getActiveMode();
+        if (profile.mode != activeMode) {
+            Client.LOGGER.warn("Blocked cross-mode profile load: '{}' belongs to {} mode, active mode is {}",
+                    profile.name, profile.mode.displayName, activeMode.displayName);
+            return;
+        }
+        if (profile.content != null && profile.content.has("playMode")
+                && !profile.content.get("playMode").getAsString().equalsIgnoreCase(activeMode.name())) {
+            Client.LOGGER.warn("Blocked cross-mode profile content load: '{}' tagged {}, active mode is {}",
+                    profile.name, profile.content.get("playMode").getAsString(), activeMode.name());
+            return;
+        }
+
+        if (currentProfile != null && currentProfile.mode == activeMode) {
             saveProfile(currentProfile, false);
         }
 
         Client.INSTANCE.moduleManager.loadJson(profile.content);
         currentProfile = profile;
-        Client.LOGGER.info("Loaded profile '{}'", profile.name);
+        Client.LOGGER.info("Loaded {} profile '{}'", activeMode.displayName, profile.name);
     }
 
     public void saveProfile(String name, JsonObject content, boolean add) {
-        saveProfile(new Profile(name, content), add);
+        saveProfile(new Profile(name, content, Client.INSTANCE.moduleManager.getActiveMode()), add);
     }
 
     public void saveProfile(Profile profile, boolean add) {
@@ -140,19 +171,38 @@ public final class ConfigManager extends Manager implements IMinecraft {
             return;
         }
 
+        ClientPlayMode activeMode = Client.INSTANCE.moduleManager.getActiveMode();
         if (profile == currentProfile) {
+            if (profile.mode != activeMode) {
+                Client.LOGGER.warn("Refusing to overwrite {} profile '{}' while in {} mode",
+                        profile.mode.displayName, profile.name, activeMode.displayName);
+                return;
+            }
             profile.content = Client.INSTANCE.moduleManager.getJson();
+        } else if (profile.mode == null) {
+            profile.mode = activeMode;
+        }
+
+        if (profile.content != null && !profile.content.has("playMode")) {
+            profile.content.addProperty("playMode", profile.mode.name());
         }
 
         try {
+            File folder = ConfigUtils.profilesFolderFor(profile.mode);
+            if (!folder.exists()) {
+                folder.mkdirs();
+            }
             String fullName = profile.name.endsWith(ConfigUtils.EXTENSION) ? profile.name : profile.name + ConfigUtils.EXTENSION;
-            GsonUtils.save(profile.content, new File(ConfigUtils.PROFILES_FOLDER, fullName));
+            GsonUtils.save(profile.content, new File(folder, fullName));
 
             if (add) {
-                profiles.add(profile);
+                List<Profile> bucket = profilesForMode(profile.mode);
+                if (!bucket.contains(profile)) {
+                    bucket.add(profile);
+                }
             }
 
-            Client.LOGGER.info("{} profile '{}'", add ? "Adding" : "Saving", profile.name);
+            Client.LOGGER.info("{} {} profile '{}'", add ? "Adding" : "Saving", profile.mode.displayName, profile.name);
         } catch (Exception e) {
             Client.LOGGER.error("Failed to save profile", e);
         }
@@ -280,12 +330,14 @@ public final class ConfigManager extends Manager implements IMinecraft {
     }
 
     public Profile getProfileByName(String name) {
-        return this.profiles.stream()
+        ClientPlayMode activeMode = Client.INSTANCE.moduleManager.getActiveMode();
+        List<Profile> bucket = profilesForMode(activeMode);
+        return bucket.stream()
                 .filter(prof -> prof.name.equals(name))
                 .findFirst()
                 .orElseGet(() -> {
-                    if (name.trim().equals("Default")) {
-                        return new Profile(name, new JsonObject());
+                    if (name.trim().equals(activeMode.defaultProfileName)) {
+                        return new Profile(name, new JsonObject(), activeMode);
                     }
                     return null;
                 });

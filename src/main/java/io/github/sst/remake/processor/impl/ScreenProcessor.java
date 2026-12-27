@@ -112,9 +112,14 @@ public final class ScreenProcessor extends Processor implements IMinecraft {
 
     @Subscribe
     public void onResize(WindowResizeEvent ignoredEvent) {
-        // GLFW may notify Minecraft of the new framebuffer before updating the logical size.
-        // Wait until the callbacks have returned to avoid mixing old and new dimensions.
+        // Re-sync immediately so fullscreen / resize transitions never render a stale-sized frame.
         resizePending = true;
+        syncWindowSize();
+    }
+
+    public void forceSyncWindowSize() {
+        resizePending = true;
+        syncWindowSize();
     }
 
     public void syncWindowSize() {

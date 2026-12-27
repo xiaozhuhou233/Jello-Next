@@ -5,6 +5,7 @@ import io.github.sst.remake.gui.screen.aetheris.ClientColorPalette;
 import io.github.sst.remake.module.Category;
 import io.github.sst.remake.module.Module;
 import io.github.sst.remake.module.impl.gui.VisualThemeModule;
+import io.github.sst.remake.setting.impl.ModeSetting;
 import io.github.sst.remake.setting.impl.SliderSetting;
 import io.github.sst.remake.util.monet.AlbumPalette;
 import io.github.sst.remake.util.monet.AlbumPalette.Role;
@@ -18,15 +19,18 @@ import java.util.concurrent.CompletionException;
 
 /** Color provider for World Render and Jello Next (NG) UI/Smoke/Dynamic Island palettes. */
 public final class MonetModule extends Module {
-    private final SliderSetting seconds = new SliderSetting("Transition", "Fade time in seconds", 2.4f, .4f, 6, .1f);
-    private final SliderSetting strength = new SliderSetting("Strength", "Album color blend", 1, 0, 1, .05f);
-    private final SliderSetting colorBoost = new SliderSetting("Color Boost", "Intensify each album tone and its atmospheric lighting", 50, 0, 100, 1);
+    public final ModeSetting colorSystem = new ModeSetting("Color System", "Dynamic album color extraction engine", 0,
+            "Google Monet", "Passion Fruit");
+    public final SliderSetting seconds = new SliderSetting("Transition", "Fade time in seconds", 2.4f, .4f, 6, .1f);
+    public final SliderSetting strength = new SliderSetting("Strength", "Album color blend", 1, 0, 1, .05f);
+    public final SliderSetting colorBoost = new SliderSetting("Color Boost", "Intensify each album tone and its atmospheric lighting", 50, 0, 100, 1);
     private static final Role[] ROLES = Role.values();
     private final int[] inputs = new int[ROLES.length], colors = new int[ROLES.length];
     private float appliedBoost = -1;
     private static MonetModule instance;
     private final PaletteFade fade = new PaletteFade();
     private BufferedImage requested;
+    private AlbumPalette.ColorSystem requestedSystem;
     private CompletableFuture<ExtractedBundle> job;
     private float weight;
     private long missingSince;
@@ -46,6 +50,12 @@ public final class MonetModule extends Module {
         instance = this;
     }
 
+    public static AlbumPalette.ColorSystem activeColorSystem() {
+        return instance == null
+                ? AlbumPalette.ColorSystem.GOOGLE_MONET
+                : AlbumPalette.ColorSystem.fromName(instance.colorSystem.value);
+    }
+
     public static void setSmokePreviewCover(BufferedImage cover) {
         if (instance != null) {
             instance.smokePreviewCover = cover;
@@ -53,6 +63,7 @@ public final class MonetModule extends Module {
                 // Immediately clear preview Monet so smoke tests and palette fallback reflect no-music state cleanly
                 long now = System.nanoTime();
                 instance.requested = null;
+                instance.requestedSystem = null;
                 instance.missingSince = 0L;
                 if (instance.job != null) {
                     instance.job.cancel(false);
@@ -94,8 +105,11 @@ public final class MonetModule extends Module {
         if (image == null && requested != null && missingSince == 0) missingSince = now;
         // Brief gaps only while actively playing (e.g. track-to-track artwork swap); when no song is playing, turn off right away!
         boolean readyToClear = !enabled || !playingNow || (now - missingSince >= 1_200_000_000L);
-        if (requested != image && (image != null || readyToClear)) {
+        AlbumPalette.ColorSystem activeSys = AlbumPalette.ColorSystem.fromName(colorSystem.value);
+        boolean systemChanged = image != null && activeSys != requestedSystem;
+        if ((requested != image || systemChanged) && (image != null || readyToClear)) {
             requested = image;
+            requestedSystem = image != null ? activeSys : null;
             if (job != null) job.cancel(false);
             job = null;
             if (image == null) {
@@ -103,15 +117,18 @@ public final class MonetModule extends Module {
                 changeNgPalette(null, now, fadeOutDuration);
             } else {
                 BufferedImage imgRef = image;
+                AlbumPalette.ColorSystem sysRef = activeSys;
                 if (smokePreviewCover != null && imgRef == smokePreviewCover) {
                     // Synchronous fast-path for smoke preview so immediate screenshot has extracted colors ready
-                    ExtractedBundle bundle = new ExtractedBundle(AlbumPalette.extract(imgRef), NgMonetPalette.extract(imgRef));
+                    ExtractedBundle bundle = new ExtractedBundle(
+                            AlbumPalette.extract(imgRef, sysRef),
+                            NgMonetPalette.extract(imgRef, sysRef));
                     fade.change(bundle.world(), now, 1L);
                     changeNgPalette(bundle.ng(), now, 1L);
                 } else {
                     job = CompletableFuture.supplyAsync(() -> new ExtractedBundle(
-                            AlbumPalette.extract(imgRef),
-                            NgMonetPalette.extract(imgRef)
+                            AlbumPalette.extract(imgRef, sysRef),
+                            NgMonetPalette.extract(imgRef, sysRef)
                     ));
                 }
             }

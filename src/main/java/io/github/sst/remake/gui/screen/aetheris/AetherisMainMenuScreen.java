@@ -103,6 +103,7 @@ public class AetherisMainMenuScreen extends Screen implements IMinecraft {
     private float modeBtnHover;
     private float styleBtnHover;
     private float viaBtnHover;
+    private float recBtnHover;
     private float exitBtnHover;
 
     // Presets drawer (rises smoothly above the expanded bottom capsule)
@@ -133,6 +134,7 @@ public class AetherisMainMenuScreen extends Screen implements IMinecraft {
     private final RectF[] mainBtnRects = {new RectF(), new RectF(), new RectF()};
     private final RectF presetsBtnRect = new RectF();
     private final RectF replaceBtnRect = new RectF();
+    private final RectF recBtnRect = new RectF();
     private final RectF viaBtnRect = new RectF();
     private final RectF modeBtnRect = new RectF();
     private final RectF styleBtnRect = new RectF();
@@ -316,6 +318,11 @@ public class AetherisMainMenuScreen extends Screen implements IMinecraft {
         float invRev = 1.0F - revealT;
         float screenReveal = 1.0F - invRev * invRev * invRev;
 
+        int liveW = client.getWindow().getWidth();
+        int liveH = client.getWindow().getHeight();
+        if (liveW > 0 && liveH > 0 && (this.getWidth() != liveW || this.getHeight() != liveH)) {
+            resize(liveW, liveH);
+        }
         float w = Math.max(1.0F, this.getWidth());
         float h = Math.max(1.0F, this.getHeight());
         int mx = Math.clamp(getMouseX(), 0, (int) w);
@@ -391,6 +398,7 @@ public class AetherisMainMenuScreen extends Screen implements IMinecraft {
         }
         presetsBtnHover += (((capsuleInteractive && presetsBtnRect.hit(mx, my)) || drawerOpen ? 1.0F : 0.0F) - presetsBtnHover) * smooth;
         replaceBtnHover += ((capsuleInteractive && replaceBtnRect.hit(mx, my) ? 1.0F : 0.0F) - replaceBtnHover) * smooth;
+        recBtnHover += ((capsuleInteractive && recBtnRect.hit(mx, my) ? 1.0F : 0.0F) - recBtnHover) * smooth;
         modeBtnHover += ((capsuleInteractive && modeBtnRect.hit(mx, my) ? 1.0F : 0.0F) - modeBtnHover) * smooth;
         styleBtnHover += ((capsuleInteractive && styleBtnRect.hit(mx, my) ? 1.0F : 0.0F) - styleBtnHover) * smooth;
         viaBtnHover += ((capsuleInteractive && viaBtnRect.hit(mx, my) ? 1.0F : 0.0F) - viaBtnHover) * smooth;
@@ -442,8 +450,8 @@ public class AetherisMainMenuScreen extends Screen implements IMinecraft {
         total += 68.0F + 3.0F + 68.0F + 3.0F + 86.0F;
         // Divider
         total += 10.0F;
-        // Compact utilities: Presets (54), + BG icon (24), optional Via icon (23), Mode pill, Style icon (23), Exit icon (23)
-        total += 54.0F + 2.5F + 24.0F + 2.5F;
+        // Compact utilities: Presets (54), + BG icon (24), REC icon (23), optional Via icon (23), Mode pill, Style icon (23), Exit icon (23)
+        total += 54.0F + 2.5F + 24.0F + 2.5F + 23.0F + 2.5F;
         if (ViaUtils.isLoaded()) {
             total += 23.0F + 2.5F;
         }
@@ -489,6 +497,9 @@ public class AetherisMainMenuScreen extends Screen implements IMinecraft {
 
         replaceBtnRect.set(cursor, by, 24.0F, bh);
         cursor += 24.0F + 2.5F;
+
+        recBtnRect.set(cursor, by, 23.0F, bh);
+        cursor += 23.0F + 2.5F;
 
         TrueTypeFont font = AetherisPalette.labelSm();
         if (ViaUtils.isLoaded()) {
@@ -734,6 +745,7 @@ public class AetherisMainMenuScreen extends Screen implements IMinecraft {
 
                     drawCapsuleUtilityButton(presetsBtnRect, slideY, "Presets", presetsBtnHover, contentAlpha, true);
                     drawCapsuleCompactIconButton(replaceBtnRect, slideY, 0, replaceBtnHover, contentAlpha);
+                    drawCapsuleCompactIconButton(recBtnRect, slideY, 4, recBtnHover, contentAlpha);
                     if (ViaUtils.isLoaded()) {
                         drawCapsuleCompactIconButton(viaBtnRect, slideY, 1, viaBtnHover, contentAlpha);
                     }
@@ -787,6 +799,16 @@ public class AetherisMainMenuScreen extends Screen implements IMinecraft {
             RenderUtils.drawSmoothRoundedRect(cx - 3.9F, cy - 3.4F, 5.4F, 5.4F, 1.5F,
                     ColorHelper.applyAlpha(0xFFE5EAF2, (0.45F + 0.20F * hov) * alpha));
             RenderUtils.drawSmoothRoundedRect(cx - 1.2F, cy - 1.0F, 5.4F, 5.4F, 1.5F, col);
+        } else if (kind == 4) {
+            // Native Screen Recorder icon (ring + pulsing center dot when recording)
+            boolean rec = io.github.sst.remake.record.ClientRecorderManager.INSTANCE.isRecording();
+            drawRing(cx, cy, 4.1F, 1.05F, rec ? ColorHelper.applyAlpha(0xFFE06C75, alpha) : col);
+            if (rec) {
+                RenderUtils.drawSmoothRoundedRect(cx - 1.9F, cy - 1.9F, 3.8F, 3.8F, 0.9F,
+                        ColorHelper.applyAlpha(0xFFE06C75, alpha));
+            } else {
+                RenderUtils.drawSmoothRoundedRect(cx - 1.8F, cy - 1.8F, 3.6F, 3.6F, 1.8F, col);
+            }
         } else {
             // Exit power icon (ring + top stem)
             drawRing(cx, cy + 0.35F, 3.7F, 1.05F, col);
@@ -1034,6 +1056,14 @@ public class AetherisMainMenuScreen extends Screen implements IMinecraft {
                 MenuBackgroundManager.INSTANCE.openReplaceBackgroundDialog();
                 return true;
             }
+            if (recBtnRect.hit(mouseX, mouseY) && mouseButton == 0) {
+                SoundUtils.play("clicksound");
+                boolean started = io.github.sst.remake.record.ClientRecorderManager.INSTANCE.toggleRecording();
+                MenuBackgroundManager.INSTANCE.setStatusNotice(started
+                        ? "Recording started (Main Menu + Game)"
+                        : "Recording saved to recordings/");
+                return true;
+            }
             if (ViaUtils.isLoaded() && viaBtnRect.hit(mouseX, mouseY)) {
                 SoundUtils.play("clicksound");
                 if (mouseButton == 1) {
@@ -1056,8 +1086,8 @@ public class AetherisMainMenuScreen extends Screen implements IMinecraft {
                 return true;
             }
             if (exitBtnRect.hit(mouseX, mouseY) && mouseButton == 0) {
-                SoundUtils.play("clicksound");
                 onScreenClosed();
+                io.github.sst.remake.util.system.ExitWatchdog.armStopWatchdog(5000L);
                 MinecraftClient.getInstance().scheduleStop();
                 return true;
             }
@@ -1089,6 +1119,11 @@ public class AetherisMainMenuScreen extends Screen implements IMinecraft {
         }
 
         // 3) Diagonal Split: Left = Singleplayer, Right = Multiplayer
+        int liveW = client.getWindow().getWidth();
+        int liveH = client.getWindow().getHeight();
+        if (liveW > 0 && liveH > 0 && (this.getWidth() != liveW || this.getHeight() != liveH)) {
+            resize(liveW, liveH);
+        }
         float w = Math.max(1.0F, this.getWidth());
         float h = Math.max(1.0F, this.getHeight());
         SoundUtils.play("clicksound");

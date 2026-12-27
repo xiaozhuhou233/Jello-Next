@@ -2,17 +2,10 @@ package io.github.sst.remake.util.game.net;
 
 import com.viaversion.viafabricplus.ViaFabricPlus;
 import com.viaversion.viafabricplus.api.ViaFabricPlusBase;
-import com.viaversion.viafabricplus.api.settings.AbstractSetting;
-import com.viaversion.viafabricplus.api.settings.type.VersionedBooleanSetting;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.network.ClientConnection;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.WorldView;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 
 /**
  * Safe bridge to the bundled ViaFabricPlus 4.4.x runtime so Jello UI and combat modules
@@ -134,86 +127,6 @@ public final class ViaUtils {
             vfp.openProtocolSelectionScreen(parent);
         } catch (Throwable ignored) {
         }
-    }
-
-    private static Method blockConnectionsNeighborUpdate;
-    private static boolean blockConnectionsLookedUp;
-
-    /**
-     * Activates ViaFabricPlus 4.4.x settings that eliminate 1.8.9 partial-block & double-chest
-     * desyncs (experimentalBlockConnections is disabled by default in ViaFabricPlus 4.4.15).
-     */
-    public static boolean applyLegacy18CompatSettings(boolean enableBlockConnections) {
-        if (!isLoaded()) return false;
-        boolean applied = false;
-        try {
-            Class<?> generalClass = Class.forName("com.viaversion.viafabricplus.settings.impl.GeneralSettings");
-            Object general = generalClass.getField("INSTANCE").get(null);
-            applied |= setBooleanSetting(generalClass, general, "experimentalBlockConnections", enableBlockConnections);
-        } catch (Throwable ignored) {
-        }
-        try {
-            Class<?> debugClass = Class.forName("com.viaversion.viafabricplus.settings.impl.DebugSettings");
-            Object debug = debugClass.getField("INSTANCE").get(null);
-            // AUTO_INDEX (0) activates each fix automatically when connected to <= 1.8.9 without affecting 1.21.11.
-            applied |= setVersionedSettingAuto(debugClass, debug, "legacyPaneOutlines");
-            applied |= setVersionedSettingAuto(debugClass, debug, "disableSequencing");
-            applied |= setVersionedSettingAuto(debugClass, debug, "executeInputsSynchronously");
-            applied |= setVersionedSettingAuto(debugClass, debug, "alwaysTickClientPlayer");
-        } catch (Throwable ignored) {
-        }
-        return applied;
-    }
-
-    /**
-     * Triggers ViaFabricPlus's 1.12.2-and-below neighbor block connection refresh (double chests,
-     * stairs, walls, fences, glass panes, iron bars, fence gates, doors) after server block updates.
-     */
-    public static void refreshLegacyBlockConnections(WorldView world, BlockPos pos) {
-        if (world == null || pos == null || !isOlderOrEqual(ProtocolVersion.v1_12_2)) return;
-        try {
-            if (!blockConnectionsLookedUp) {
-                blockConnectionsLookedUp = true;
-                Class<?> cls = Class.forName("com.viaversion.viafabricplus.features.block.connections.BlockConnectionsEmulation1_12_2");
-                blockConnectionsNeighborUpdate = cls.getMethod("updateChunkNeighborConnections", WorldView.class, BlockPos.class);
-            }
-            if (blockConnectionsNeighborUpdate != null) {
-                blockConnectionsNeighborUpdate.invoke(null, world, pos);
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private static boolean setBooleanSetting(Class<?> owner, Object instance, String fieldName, boolean value) {
-        try {
-            Field f = owner.getField(fieldName);
-            Object setting = f.get(instance);
-            if (setting instanceof AbstractSetting<?> abs) {
-                AbstractSetting<Boolean> boolSetting = (AbstractSetting<Boolean>) abs;
-                if (!Boolean.valueOf(value).equals(boolSetting.getValue())) {
-                    boolSetting.setValue(value);
-                }
-                return true;
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
-    }
-
-    private static boolean setVersionedSettingAuto(Class<?> owner, Object instance, String fieldName) {
-        try {
-            Field f = owner.getField(fieldName);
-            Object setting = f.get(instance);
-            if (setting instanceof VersionedBooleanSetting vbs) {
-                if (vbs.getValue() == null || vbs.getValue() != VersionedBooleanSetting.AUTO_INDEX) {
-                    vbs.setValue(VersionedBooleanSetting.AUTO_INDEX);
-                }
-                return true;
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
     }
 
     public static void openSettingsScreen(Screen parent) {

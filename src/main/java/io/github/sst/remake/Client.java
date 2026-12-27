@@ -65,6 +65,7 @@ public class Client implements IMinecraft {
         waypointStorage.init();
         mapProcessor.init();
         pathProcessor.init();
+        io.github.sst.remake.record.ClientRecorderManager.INSTANCE.init();
 
         started = true;
         LOGGER.info("Everything has been initialised.");
@@ -75,31 +76,44 @@ public class Client implements IMinecraft {
         started = false;
         LOGGER.info("Shutting down...");
 
-        hudProcessor.shutdown();
-        screenProcessor.shutdown();
-        textureStorage.shutdown();
+        safeShutdown("hudProcessor", hudProcessor::shutdown);
+        safeShutdown("screenProcessor", screenProcessor::shutdown);
+        safeShutdown("textureStorage", textureStorage::shutdown);
 
-        musicProcessor.shutdown();
-        musicStorage.shutdown();
-        pathProcessor.shutdown();
-        mapProcessor.shutdown();
-        waypointStorage.shutdown();
-        notificationProcessor.shutdown();
-        executionProcessor.shutdown();
+        safeShutdown("musicProcessor", musicProcessor::shutdown);
+        safeShutdown("musicStorage", musicStorage::shutdown);
+        safeShutdown("pathProcessor", pathProcessor::shutdown);
+        safeShutdown("mapProcessor", mapProcessor::shutdown);
+        safeShutdown("waypointStorage", waypointStorage::shutdown);
+        safeShutdown("notificationProcessor", notificationProcessor::shutdown);
+        safeShutdown("executionProcessor", executionProcessor::shutdown);
 
-        bindProcessor.shutdown();
-        commandManager.shutdown();
-        moduleManager.shutdown();
+        safeShutdown("bindProcessor", bindProcessor::shutdown);
+        safeShutdown("commandManager", commandManager::shutdown);
+        safeShutdown("moduleManager", moduleManager::shutdown);
 
-        configManager.shutdown();
-        accountManager.shutdown();
-        accountStorage.shutdown();
-        banProcessor.shutdown();
+        safeShutdown("configManager", configManager::shutdown);
+        safeShutdown("accountManager", accountManager::shutdown);
+        safeShutdown("accountStorage", accountStorage::shutdown);
+        safeShutdown("banProcessor", banProcessor::shutdown);
 
-        rpcProcessor.shutdown();
-        io.github.sst.remake.gui.screen.aetheris.VideoBackgroundPlayer.stopActive();
+        safeShutdown("rpcProcessor", rpcProcessor::shutdown);
+        safeShutdown("recorder", io.github.sst.remake.record.ClientRecorderManager.INSTANCE::shutdown);
+        safeShutdown("videoBackground", io.github.sst.remake.gui.screen.aetheris.VideoBackgroundPlayer::stopActive);
 
-        io.github.sst.remake.util.porting.CoreRenderer.close();
         LOGGER.info("Everything saved.");
+    }
+
+    /** Called from MinecraftClient.close() HEAD after all final frames finish rendering and before GL teardown. */
+    public void closeGlResources() {
+        safeShutdown("CoreRenderer", io.github.sst.remake.util.porting.CoreRenderer::close);
+    }
+
+    private static void safeShutdown(String name, Runnable task) {
+        try {
+            task.run();
+        } catch (Throwable t) {
+            LOGGER.warn("Ignoring error during {} shutdown", name, t);
+        }
     }
 }

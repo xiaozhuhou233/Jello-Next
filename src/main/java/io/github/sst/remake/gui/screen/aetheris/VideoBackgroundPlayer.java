@@ -106,31 +106,7 @@ public final class VideoBackgroundPlayer {
     }
 
     public static File resolveFfmpegExecutable() {
-        // 1) Bundled/local tool path inside client folder
-        File localWin = new File(new File(ConfigUtils.CLIENT_FOLDER, "tools"), "ffmpeg.exe");
-        if (localWin.isFile()) return localWin;
-        File localUnix = new File(new File(ConfigUtils.CLIENT_FOLDER, "tools"), "ffmpeg");
-        if (localUnix.isFile()) return localUnix;
-
-        // 2) Explicit environment variable
-        String env = System.getenv("JELLO_FFMPEG");
-        if (env != null && !env.isBlank()) {
-            File envFile = new File(env.trim());
-            if (envFile.isFile()) return envFile;
-        }
-
-        // 3) System PATH lookup
-        String pathEnv = System.getenv("PATH");
-        if (pathEnv != null) {
-            boolean win = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
-            String exeName = win ? "ffmpeg.exe" : "ffmpeg";
-            for (String dir : pathEnv.split(File.pathSeparator)) {
-                if (dir == null || dir.isBlank()) continue;
-                File candidate = new File(dir.trim(), exeName);
-                if (candidate.isFile()) return candidate;
-            }
-        }
-        return null;
+        return io.github.sst.remake.record.FfmpegLocator.resolve();
     }
 
     public static boolean isFfmpegAvailable() {
@@ -195,7 +171,7 @@ public final class VideoBackgroundPlayer {
         }
     }
 
-    public synchronized void stop() {
+    public void stop() {
         running = false;
         Process proc = ffmpegProcess;
         ffmpegProcess = null;

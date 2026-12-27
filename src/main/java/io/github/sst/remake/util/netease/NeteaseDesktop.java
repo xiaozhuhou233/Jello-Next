@@ -125,11 +125,24 @@ public final class NeteaseDesktop implements SpotifyRemote, AutoCloseable {
     }
 
     private void run() {
+        Path tempScript = null;
         try (var script = NeteaseDesktop.class.getResourceAsStream("/jello/netease.ps1")) {
             if (script == null) throw new IOException("Missing NetEase Cloud Music bridge");
+            byte[] scriptBytes = script.readAllBytes();
+            tempScript = java.nio.file.Files.createTempFile("jello-netease-", ".ps1");
+            // Write UTF-8 with BOM so Windows PowerShell 5.1 parses all Unicode cleanly regardless of system codepage
+            byte[] withBom = new byte[scriptBytes.length + 3];
+            withBom[0] = (byte) 0xEF;
+            withBom[1] = (byte) 0xBB;
+            withBom[2] = (byte) 0xBF;
+            System.arraycopy(scriptBytes, 0, withBom, 3, scriptBytes.length);
+            java.nio.file.Files.write(tempScript, withBom);
+            tempScript.toFile().deleteOnExit();
+
             var shell = Path.of(System.getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-            Process child = new ProcessBuilder(shell.toString(), "-NoProfile", "-NonInteractive", "-Command",
-                    new String(script.readAllBytes(), StandardCharsets.UTF_8))
+            Process child = new ProcessBuilder(
+                    shell.toString(), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                    "-File", tempScript.toAbsolutePath().toString())
                     .redirectError(ProcessBuilder.Redirect.DISCARD).start();
             process = child;
             try (var reader = child.inputReader(StandardCharsets.UTF_8);
@@ -165,6 +178,9 @@ public final class NeteaseDesktop implements SpotifyRemote, AutoCloseable {
         } finally {
             if (process != null) process.destroyForcibly();
             process = null;
+            if (tempScript != null) {
+                try { java.nio.file.Files.deleteIfExists(tempScript); } catch (IOException ignored) {}
+            }
             commands.clear();
             currentSongId = 0L;
             if (track.status() != Status.ERROR) track = new Track(Status.IDLE);

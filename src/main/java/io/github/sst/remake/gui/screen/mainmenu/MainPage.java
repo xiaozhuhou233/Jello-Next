@@ -184,14 +184,17 @@ public class MainPage extends GuiComponent implements IMinecraft {
 
         this.quitButton.onClick((component, mouseButton) -> {
             ((MainMenuScreen) this.getParent()).startQuitAnimation();
-            new Thread(() -> {
+            io.github.sst.remake.util.system.ExitWatchdog.armStopWatchdog(5000L);
+            Thread quitThread = new Thread(() -> {
                 try {
-                    Thread.sleep(2000L);
+                    Thread.sleep(600L);
                 } catch (InterruptedException ignored) {
                     // stop immediately
                 }
                 MinecraftClient.getInstance().scheduleStop();
-            }).start();
+            }, "Jello-Quit-Trigger");
+            quitThread.setDaemon(true);
+            quitThread.start();
         });
 
         this.changelogButton.onClick((component, mouseButton) -> ((MainMenuScreen) this.getParent()).showChangelog());

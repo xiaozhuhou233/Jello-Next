@@ -18,6 +18,6 @@ public abstract class MixinClientPlayNetworkHandler {
         var p = MinecraftClient.getInstance().player;
         if (p == null || p.getId() != packet.getEntityId() || !Client.INSTANCE.started) return original;
         var module = Client.INSTANCE.moduleManager.getModule(VelocityModule.class);
-        return module.enabled ? module.adjust(original) : original;
+        return (module != null && module.enabled) ? module.adjust(original) : original;
     }
 }

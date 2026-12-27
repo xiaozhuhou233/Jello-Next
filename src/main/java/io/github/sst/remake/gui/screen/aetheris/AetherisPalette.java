@@ -312,10 +312,9 @@ public final class AetherisPalette {
     }
 
     /**
-     * Renders a clean, borderless Win11 Fluent Acrylic surface:
-     * - Pixel-aligned multi-layer soft drop shadow + palette-tinted bloom
-     * - Stencil-clipped real Gaussian blur
-     * - Translucent low-saturation acrylic fill (no faint outline stroke)
+     * Renders an analytical SDF anti-aliased frosted acrylic surface in ONE 4-vertex quad:
+     * - Pixel-uniform 9-slice Moon Dual-Kawase drop shadow + bloom
+     * - Single-pass GPU shared Dual-Kawase blur + translucent acrylic fill + ultra-subtle glass rim (ZERO binary stencil!)
      */
     public static void drawAcrylicPanel(float x, float y, float w, float h, float radius,
                                         int fillRgb, float fillAlpha,
@@ -333,16 +332,10 @@ public final class AetherisPalette {
             );
         }
 
-        RenderUtils.beginRoundedStencil(x, y, w, h, radius);
-        try {
-            if (useBlur && Client.INSTANCE.configManager.hqBlur) {
-                HudProcessor.registerBlurArea((int) x, (int) y, (int) w, (int) h);
-                HudProcessor.renderFinalBlur();
-            }
-            RenderUtils.drawRect(x, y, w, h, rgba(fillRgb, fillAlpha));
-        } finally {
-            RenderUtils.endRoundedStencil();
-        }
+        // Smoothly fade frosted blur in during open/close animations while keeping full blur clarity at low HUD BG Alpha
+        float panelAlpha = useBlur ? MathHelper.clamp(fillAlpha / 0.12F, 0.0F, 1.0F) : 1.0F;
+        CoreRenderer.drawAcrylicGlassSDF(x, y, w, h, radius, fillRgb, fillAlpha, panelAlpha,
+                borderRgb, borderAlpha, useBlur);
     }
 
     /**
@@ -371,16 +364,23 @@ public final class AetherisPalette {
 
         java.awt.Color.RGBtoHSB((baseAccent >> 16) & 0xFF, (baseAccent >> 8) & 0xFF, baseAccent & 0xFF, SMOKE_HSB_BUF);
         float h0 = SMOKE_HSB_BUF[0];
+        float baseSat = SMOKE_HSB_BUF[1];
+        float accentChromaFactor = MathHelper.clamp((baseSat - 0.02F) / 0.12F, 0.0F, 1.0F);
         float hDeep = (h0 + 0.025F) % 1.0F;
         // Derive non-Monet secondary crest hue from the active Color Palette's secondary container/swatch harmony
         int palSec = primaryContainer();
         java.awt.Color.RGBtoHSB((palSec >> 16) & 0xFF, (palSec >> 8) & 0xFF, palSec & 0xFF, SMOKE_HSB_BUF);
+        float secSat = SMOKE_HSB_BUF[1];
+        float crestChromaFactor = Math.min(accentChromaFactor, MathHelper.clamp((secSat - 0.02F) / 0.12F, 0.0F, 1.0F));
         float hCrest = (accentRgb == 0) ? SMOKE_HSB_BUF[0] : ((h0 - 0.045F + 1.0F) % 1.0F);
         float satMul = io.github.sst.remake.module.impl.gui.VisualThemeModule.smokeSaturationFactor();
         float spdMul = io.github.sst.remake.module.impl.gui.VisualThemeModule.smokeSpeedFactor();
-        int smokeA = java.awt.Color.HSBtoRGB(hDeep, MathHelper.clamp(0.64F * satMul, 0.0F, 1.0F), 0.46F) & 0x00FFFFFF;
-        int smokeB = java.awt.Color.HSBtoRGB(h0, MathHelper.clamp(0.50F * satMul, 0.0F, 1.0F), 0.84F) & 0x00FFFFFF;
-        int smokeC = java.awt.Color.HSBtoRGB(hCrest, MathHelper.clamp(0.24F * satMul, 0.0F, 0.78F), 0.96F) & 0x00FFFFFF;
+        int smokeA = java.awt.Color.HSBtoRGB(hDeep, MathHelper.clamp(0.64F * satMul * accentChromaFactor, 0.0F, 1.0F),
+                MathHelper.lerp(accentChromaFactor, 0.28F, 0.46F)) & 0x00FFFFFF;
+        int smokeB = java.awt.Color.HSBtoRGB(h0, MathHelper.clamp(0.50F * satMul * accentChromaFactor, 0.0F, 1.0F),
+                MathHelper.lerp(accentChromaFactor, 0.62F, 0.84F)) & 0x00FFFFFF;
+        int smokeC = java.awt.Color.HSBtoRGB(hCrest, MathHelper.clamp(0.24F * satMul * crestChromaFactor, 0.0F, 0.78F),
+                MathHelper.lerp(crestChromaFactor, 0.94F, 0.96F)) & 0x00FFFFFF;
 
         // When Jello Next Monet is active, blend in the live album-art NG Monet 3-stop palette (including its
         // genuine secondary crest color!) so switching songs dynamically switches both primary AND secondary colors!
@@ -399,13 +399,9 @@ public final class AetherisPalette {
         smokeC = io.github.sst.remake.module.impl.gui.VisualThemeModule.resolveFluidSecondaryRgb(smokeC);
         float timeSec = ((System.nanoTime() % 3_600_000_000_000L) / 1_000_000_000.0F) * spdMul;
 
-        RenderUtils.beginRoundedStencil(x, y, w, h, r);
-        try {
-            CoreRenderer.drawSmokeQuad(x, y, w, h, smokeA, smokeB, smokeC, alpha, timeSec, seed,
-                    textU0, textV0, textU1, textV1);
-        } finally {
-            RenderUtils.endRoundedStencil();
-        }
+        // Single-pass analytical SDF AA rounded fluid quad (ZERO binary stencil, ZERO jagged corners!)
+        CoreRenderer.drawSmokeQuad(x, y, w, h, r, smokeA, smokeB, smokeC, alpha, timeSec, seed,
+                textU0, textV0, textU1, textV1);
     }
 
     /**

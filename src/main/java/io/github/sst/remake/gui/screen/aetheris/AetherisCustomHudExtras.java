@@ -46,6 +46,18 @@ import java.util.Map;
 public final class AetherisCustomHudExtras implements IMinecraft {
     public static volatile boolean smokePreviewScoreboard = false;
 
+    // Exact Moon CustomMinecraft.java + Inter-Medium.json typography proportions:
+    //   Inter-Medium.json: emSize = 1.0, unicode 32 (' ') advance = 0.26491477, lineHeight = 1.21022727
+    //   CustomMinecraft.java: scale = 9.0F (scoreboard & chat), scoreboard padding = 3.0F (3/9 = 0.3333 * em),
+    //   chat padY total = 5.0F (5/9 = 0.5556 * em), MsdfFontRenderer shadow offset = +0.5F
+    public static final float MOON_SPACE_ADVANCE_RATIO = 0.26491477F;
+    public static final float MOON_LINE_HEIGHT_RATIO = 1.21022727F;
+    public static final float MOON_SCOREBOARD_PAD_RATIO = 3.0F / 9.0F;
+    public static final float MOON_CHAT_PAD_X_RATIO = 5.0F / 9.0F;
+    public static final float MOON_CHAT_PAD_Y_TOTAL_RATIO = 5.0F / 9.0F;
+    private static final float MOON_EM_PX = 12.0F; // chatBody logical em size (matches Moon 9.0F @ 2x -> 12-13px crisp)
+    private static final float MOON_SHADOW_OFFSET = 0.55F;
+
     private float scoreboardAnim = 0.0F;
     private float chatContainerAnim = 0.0F;
     private float chatAnimatedH = 0.0F;
@@ -117,8 +129,8 @@ public final class AetherisCustomHudExtras implements IMinecraft {
                 : null;
 
         boolean hideNumbers = VisualThemeModule.shouldHideScoreboardNumbers();
-        TrueTypeFont titleFont = AetherisPalette.labelLg();
-        TrueTypeFont lineFont = AetherisPalette.chatBody();
+        // Moon CustomMinecraft uses the EXACT same font scale (9.0F) for both Scoreboard title and lines!
+        TrueTypeFont scoreFont = AetherisPalette.chatBody();
 
         List<ColorSpan> titleSpans;
         List<ScoreLine> lines = new ArrayList<>();
@@ -142,21 +154,21 @@ public final class AetherisCustomHudExtras implements IMinecraft {
                 Text decorated = Team.decorateName(team, entry.name());
                 List<ColorSpan> spans = extractSpans(decorated.asOrderedText());
                 String numStr = hideNumbers ? "" : String.valueOf(entry.value());
-                float nw = measureSpans(lineFont, spans);
-                float sw = numStr.isEmpty() ? 0.0F : lineFont.getWidth(numStr);
+                float nw = measureMoonSpans(scoreFont, spans, MOON_EM_PX);
+                float sw = numStr.isEmpty() ? 0.0F : measureMoonAscii(scoreFont, numStr, MOON_EM_PX);
                 lines.add(new ScoreLine(spans, numStr, nw, sw));
             }
         } else if (previewMode || smokePreviewScoreboard) {
             titleSpans = List.of(new ColorSpan("SKYWARS", 0xF5D26B));
-            addPreviewLine(lines, lineFont, hideNumbers, List.of(new ColorSpan("12/25/26  ", 0x9AA3B2), new ColorSpan("m142B", 0x7A8392)), 9);
-            addPreviewLine(lines, lineFont, hideNumbers, List.of(new ColorSpan(" ", 0xFFFFFF)), 8);
-            addPreviewLine(lines, lineFont, hideNumbers, List.of(new ColorSpan("Next Event:", 0xE6ECF5)), 7);
-            addPreviewLine(lines, lineFont, hideNumbers, List.of(new ColorSpan("Refill ", 0xA9E8B7), new ColorSpan("01:24", 0xE6ECF5)), 6);
-            addPreviewLine(lines, lineFont, hideNumbers, List.of(new ColorSpan("Players: ", 0xE6ECF5), new ColorSpan("8/12", 0x8CE0AE)), 5);
-            addPreviewLine(lines, lineFont, hideNumbers, List.of(new ColorSpan("Kills: ", 0xE6ECF5), new ColorSpan("4", 0x8CE0AE)), 4);
-            addPreviewLine(lines, lineFont, hideNumbers, List.of(new ColorSpan("Map: ", 0xE6ECF5), new ColorSpan("Shire", 0x9FD2EC)), 3);
-            addPreviewLine(lines, lineFont, hideNumbers, List.of(new ColorSpan(" ", 0xFFFFFF)), 2);
-            addPreviewLine(lines, lineFont, hideNumbers, List.of(new ColorSpan("play.hypixel.net", 0xF5D26B)), 1);
+            addPreviewLine(lines, scoreFont, hideNumbers, List.of(new ColorSpan("12/25/26 ", 0x9AA3B2), new ColorSpan("m142B", 0x7A8392)), 9);
+            addPreviewLine(lines, scoreFont, hideNumbers, List.of(new ColorSpan(" ", 0xFFFFFF)), 8);
+            addPreviewLine(lines, scoreFont, hideNumbers, List.of(new ColorSpan("Next Event:", 0xE6ECF5)), 7);
+            addPreviewLine(lines, scoreFont, hideNumbers, List.of(new ColorSpan("Refill ", 0xA9E8B7), new ColorSpan("01:24", 0xE6ECF5)), 6);
+            addPreviewLine(lines, scoreFont, hideNumbers, List.of(new ColorSpan("Players: ", 0xE6ECF5), new ColorSpan("8/12", 0x8CE0AE)), 5);
+            addPreviewLine(lines, scoreFont, hideNumbers, List.of(new ColorSpan("Kills: ", 0xE6ECF5), new ColorSpan("4", 0x8CE0AE)), 4);
+            addPreviewLine(lines, scoreFont, hideNumbers, List.of(new ColorSpan("Map: ", 0xE6ECF5), new ColorSpan("Shire", 0x9FD2EC)), 3);
+            addPreviewLine(lines, scoreFont, hideNumbers, List.of(new ColorSpan(" ", 0xFFFFFF)), 2);
+            addPreviewLine(lines, scoreFont, hideNumbers, List.of(new ColorSpan("play.hypixel.net", 0xF5D26B)), 1);
         } else {
             scoreboardAnim = AetherisPalette.approach(scoreboardAnim, 0.0F, 14.0F, dt);
             return;
@@ -171,20 +183,20 @@ public final class AetherisCustomHudExtras implements IMinecraft {
         float ease = AetherisPalette.fluentEase(scoreboardAnim) * themeAlpha;
         if (ease <= 0.015F) return;
 
-        float padX = 10.0F;
-        float padY = 8.0F;
-        float titleH = 20.0F;
-        float lineH = 16.0F;
-        float numGap = 12.0F;
+        // Exact Moon CustomMinecraft.java ratios: lineHeight = em * 1.210227, padding = em * (3/9), height = (N + 1) * lineHeight + 2 * pad
+        float lineH = MOON_EM_PX * MOON_LINE_HEIGHT_RATIO;
+        float pad = Math.max(4.0F, MOON_EM_PX * MOON_SCOREBOARD_PAD_RATIO);
+        float padX = pad + 2.0F;
+        float colonGap = measureMoonAscii(scoreFont, ": ", MOON_EM_PX);
 
-        float maxW = Math.max(96.0F, measureSpans(titleFont, titleSpans) + 8.0F);
+        float maxW = Math.max(76.0F, measureMoonSpans(scoreFont, titleSpans, MOON_EM_PX));
         for (ScoreLine line : lines) {
-            float lw = line.nameW + (line.scoreW > 0.0F ? (numGap + line.scoreW) : 0.0F);
+            float lw = line.nameW + (line.scoreW > 0.0F ? (colonGap + line.scoreW) : 0.0F);
             maxW = Math.max(maxW, lw);
         }
 
         float cardW = (float) Math.ceil(maxW + padX * 2.0F);
-        float cardH = (float) Math.ceil(padY + titleH + 5.0F + lines.size() * lineH + padY);
+        float cardH = (float) Math.ceil((lines.size() + 1) * lineH + pad * 2.0F);
 
         int defaultX = Math.max(12, winW - Math.round(cardW) - 16);
         int defaultY = Math.round(winH * 0.42F - cardH * 0.5F);
@@ -194,26 +206,23 @@ public final class AetherisCustomHudExtras implements IMinecraft {
         float x = Math.round(pos[0] + (1.0F - ease) * 20.0F);
         float y = Math.round(pos[1]);
 
-        AetherisPalette.drawAcrylicPanel(x, y, cardW, cardH, AetherisPalette.RADIUS_MD,
+        AetherisPalette.drawAcrylicPanel(x, y, cardW, cardH, AetherisPalette.RADIUS_SM,
                 VisualThemeModule.hudBgRgb(), VisualThemeModule.hudBgAlphaFactor() * ease,
                 0, 0.0F, 0.0F, 0.34F * ease, true);
 
-        // Centered Title Header + subtle divider
-        float titleW = measureSpans(titleFont, titleSpans);
-        float titleX = Math.round(x + (cardW - titleW) * 0.5F);
-        float titleMidY = Math.round(y + padY + titleH * 0.5F - 1.0F);
-        drawSpansWithShadow(titleFont, titleX, titleMidY, titleSpans, ease);
+        // Centered Title Header on row 0 (exact same lineH as body rows, matching Moon CustomMinecraft)
+        float titleW = measureMoonSpans(scoreFont, titleSpans, MOON_EM_PX);
+        float titleX = x + padX + (maxW - titleW) * 0.5F;
+        float titleMidY = y + pad + lineH * 0.5F;
+        drawMoonSpans(scoreFont, titleX, titleMidY, titleSpans, ease, MOON_EM_PX);
 
-        RenderUtils.drawRect(x + padX, y + padY + titleH + 1.0F, cardW - padX * 2.0F, 1.0F,
-                AetherisPalette.rgba(AetherisPalette.OUTLINE_VARIANT, 0.22F * ease));
-
-        float curY = y + padY + titleH + 6.0F;
+        float curY = y + pad + lineH;
         for (ScoreLine line : lines) {
-            float midY = Math.round(curY + lineH * 0.5F);
-            drawSpansWithShadow(lineFont, Math.round(x + padX), midY, line.nameSpans, ease);
+            float midY = curY + lineH * 0.5F;
+            drawMoonSpans(scoreFont, x + padX, midY, line.nameSpans, ease, MOON_EM_PX);
             if (!line.scoreNum.isEmpty()) {
-                RenderUtils.drawString(lineFont, Math.round(x + cardW - padX), midY, line.scoreNum,
-                        AetherisPalette.rgba(0xEB6B73, 0.94F * ease), FontAlignment.RIGHT, FontAlignment.CENTER);
+                float sx = (x + cardW - padX) - line.scoreW;
+                drawMoonAscii(scoreFont, sx, midY, line.scoreNum, 0xEB6B73, 0.96F * ease, MOON_EM_PX, true);
             }
             curY += lineH;
         }
@@ -222,7 +231,8 @@ public final class AetherisCustomHudExtras implements IMinecraft {
     private void addPreviewLine(List<ScoreLine> out, TrueTypeFont font, boolean hideNumbers,
                                 List<ColorSpan> spans, int value) {
         String num = hideNumbers ? "" : String.valueOf(value);
-        out.add(new ScoreLine(spans, num, measureSpans(font, spans), num.isEmpty() ? 0.0F : font.getWidth(num)));
+        out.add(new ScoreLine(spans, num, measureMoonSpans(font, spans, MOON_EM_PX),
+                num.isEmpty() ? 0.0F : measureMoonAscii(font, num, MOON_EM_PX)));
     }
 
     // -------------------------------------------------------------------------
@@ -271,7 +281,7 @@ public final class AetherisCustomHudExtras implements IMinecraft {
             if (lineAlpha <= 0.02F) continue;
 
             List<ColorSpan> spans = extractSpans(line.content());
-            float w = measureSpans(chatFont, spans);
+            float w = measureMoonSpans(chatFont, spans, MOON_EM_PX);
             maxTextW = Math.max(maxTextW, w);
             activeLines.add(line);
             lineAlphas.add(lineAlpha);
@@ -291,11 +301,12 @@ public final class AetherisCustomHudExtras implements IMinecraft {
             return;
         }
 
-        float lineH = 16.0F;
-        float padX = 11.0F;
-        float padY = 8.0F;
+        // Exact Moon CustomMinecraft.java Chat spacing: lineHeight = em * 1.210227, total vert pad = em * (5/9)
+        float lineH = MOON_EM_PX * MOON_LINE_HEIGHT_RATIO;
+        float padX = Math.max(6.0F, MOON_EM_PX * MOON_CHAT_PAD_X_RATIO);
+        float padY = Math.max(3.5F, (MOON_EM_PX * MOON_CHAT_PAD_Y_TOTAL_RATIO) * 0.5F);
         float configuredMaxW = Math.max(220.0F, Math.min(winW * 0.44F, accessor.jello$getChatWidth() * 1.45F));
-        float targetW = Math.min(configuredMaxW, Math.max(168.0F, (float) Math.ceil(maxTextW + padX * 2.0F + 6.0F)));
+        float targetW = Math.min(configuredMaxW, Math.max(152.0F, (float) Math.ceil(maxTextW + padX * 2.0F + 4.0F)));
         float targetH = (float) Math.ceil(activeLines.size() * lineH + padY * 2.0F);
 
         if (chatAnimatedH <= 1.0F) chatAnimatedH = targetH;
@@ -311,7 +322,7 @@ public final class AetherisCustomHudExtras implements IMinecraft {
         float y = Math.round(winH - bottomMargin - boxH);
 
         // Unified frosted-glass Chat card (exact same BG Color, Alpha, Blur Strength, Shadow & Bloom as all other HUDs!)
-        AetherisPalette.drawAcrylicPanel(x, y, boxW, boxH, AetherisPalette.RADIUS_MD,
+        AetherisPalette.drawAcrylicPanel(x, y, boxW, boxH, AetherisPalette.RADIUS_SM,
                 VisualThemeModule.hudBgRgb(), VisualThemeModule.hudBgAlphaFactor() * boxEase,
                 0, 0.0F, 0.0F, 0.34F * boxEase, true);
 
@@ -328,9 +339,9 @@ public final class AetherisCustomHudExtras implements IMinecraft {
                 float alpha = lineAlphas.get(i) * slideEase * boxEase;
                 if (alpha <= 0.02F) continue;
 
-                float lineY = Math.round(y + boxH - padY - (i + 0.5F) * lineH);
-                float lineX = Math.round(x + padX - (1.0F - slideEase) * 18.0F);
-                drawSpansWithShadow(chatFont, lineX, lineY, lineSpans.get(i), alpha);
+                float lineY = y + boxH - padY - (i + 0.5F) * lineH;
+                float lineX = x + padX - (1.0F - slideEase) * 18.0F;
+                drawMoonSpans(chatFont, lineX, lineY, lineSpans.get(i), alpha, MOON_EM_PX);
             }
         } finally {
             ScissorUtils.restoreScissor();
@@ -371,6 +382,126 @@ public final class AetherisCustomHudExtras implements IMinecraft {
             spans.add(new ColorSpan(sb.toString(), curRgb[0]));
         }
         return spans;
+    }
+
+    /**
+     * Exact Moon CustomMinecraft space-proportional span measurement:
+     * Every ASCII space (' ') strictly advances by {@code emSize * MOON_SPACE_ADVANCE_RATIO} (0.264915 * em,
+     * straight from Moon's Inter-Medium.json), preventing Slick TrueTypeFont's integer space drift across spans!
+     */
+    public static float measureMoonAscii(TrueTypeFont font, String text, float emSize) {
+        if (text == null || text.isEmpty()) return 0.0F;
+        float spaceW = emSize * MOON_SPACE_ADVANCE_RATIO;
+        float w = 0.0F;
+        int len = text.length();
+        int i = 0;
+        while (i < len) {
+            if (text.charAt(i) == ' ') {
+                w += spaceW;
+                i++;
+            } else {
+                int start = i;
+                while (i < len && text.charAt(i) != ' ') i++;
+                w += measureAsciiExact(font, text.substring(start, i));
+            }
+        }
+        return w;
+    }
+
+    private static float measureMoonSpans(TrueTypeFont font, List<ColorSpan> spans, float emSize) {
+        float w = 0.0F;
+        for (ColorSpan span : spans) {
+            w += measureMoonHybrid(font, span.text, emSize);
+        }
+        return w;
+    }
+
+    private static float measureMoonHybrid(TrueTypeFont font, String text, float emSize) {
+        if (text == null || text.isEmpty()) return 0.0F;
+        float w = 0.0F;
+        StringBuilder asciiBuf = new StringBuilder();
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            int charCount = Character.charCount(cp);
+            if (cp <= 255) {
+                asciiBuf.append((char) cp);
+            } else {
+                if (asciiBuf.length() > 0) {
+                    w += measureMoonAscii(font, asciiBuf.toString(), emSize);
+                    asciiBuf.setLength(0);
+                }
+                UnicodeGlyph g = getOrBakeUnicodeGlyph(cp, false);
+                w += (g != null ? g.drawW : 10.0F);
+            }
+            i += charCount;
+        }
+        if (asciiBuf.length() > 0) {
+            w += measureMoonAscii(font, asciiBuf.toString(), emSize);
+        }
+        return w;
+    }
+
+    private static void drawMoonSpans(TrueTypeFont font, float x, float midY, List<ColorSpan> spans, float alpha, float emSize) {
+        float cx = x;
+        for (ColorSpan span : spans) {
+            cx += drawMoonHybrid(font, cx, midY, span.text, span.rgb, alpha, emSize);
+        }
+    }
+
+    private static float drawMoonHybrid(TrueTypeFont font, float x, float midY, String text, int rgb, float alpha, float emSize) {
+        if (text == null || text.isEmpty()) return 0.0F;
+        float cx = x;
+        StringBuilder asciiBuf = new StringBuilder();
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            int charCount = Character.charCount(cp);
+            if (cp <= 255) {
+                asciiBuf.append((char) cp);
+            } else {
+                if (asciiBuf.length() > 0) {
+                    String s = asciiBuf.toString();
+                    asciiBuf.setLength(0);
+                    cx += drawMoonAscii(font, cx, midY, s, rgb, alpha, emSize, true);
+                }
+                UnicodeGlyph g = getOrBakeUnicodeGlyph(cp, false);
+                if (g != null) {
+                    drawUnicodeGlyph(g, cx + MOON_SHADOW_OFFSET, midY - g.drawH * 0.5F + MOON_SHADOW_OFFSET, 0x000000, 0.52F * alpha);
+                    drawUnicodeGlyph(g, cx, midY - g.drawH * 0.5F, rgb, 0.98F * alpha);
+                    cx += g.drawW;
+                }
+            }
+            i += charCount;
+        }
+        if (asciiBuf.length() > 0) {
+            cx += drawMoonAscii(font, cx, midY, asciiBuf.toString(), rgb, alpha, emSize, true);
+        }
+        return cx - x;
+    }
+
+    private static float drawMoonAscii(TrueTypeFont font, float x, float midY, String text, int rgb, float alpha, float emSize, boolean shadow) {
+        if (text == null || text.isEmpty()) return 0.0F;
+        float spaceW = emSize * MOON_SPACE_ADVANCE_RATIO;
+        int mainCol = AetherisPalette.rgba(rgb, 0.98F * alpha);
+        int shadowCol = AetherisPalette.rgba(0x000000, 0.52F * alpha);
+        float cx = x;
+        int len = text.length();
+        int i = 0;
+        while (i < len) {
+            if (text.charAt(i) == ' ') {
+                cx += spaceW;
+                i++;
+            } else {
+                int start = i;
+                while (i < len && text.charAt(i) != ' ') i++;
+                String token = text.substring(start, i);
+                if (shadow) {
+                    drawAsciiDirect(font, cx + MOON_SHADOW_OFFSET, midY + MOON_SHADOW_OFFSET, token, shadowCol, false);
+                }
+                drawAsciiDirect(font, cx, midY, token, mainCol, false);
+                cx += measureAsciiExact(font, token);
+            }
+        }
+        return cx - x;
     }
 
     private static float measureSpans(TrueTypeFont font, List<ColorSpan> spans) {

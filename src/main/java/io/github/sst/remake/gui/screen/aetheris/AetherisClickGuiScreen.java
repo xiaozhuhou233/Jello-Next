@@ -19,6 +19,7 @@ import io.github.sst.remake.setting.impl.TextInputSetting;
 import io.github.sst.remake.util.IMinecraft;
 import io.github.sst.remake.util.client.BindUtils;
 import io.github.sst.remake.util.client.ClientVisualTheme;
+import io.github.sst.remake.util.porting.CoreRenderer;
 import io.github.sst.remake.util.porting.StateManager;
 import io.github.sst.remake.util.render.RenderUtils;
 import io.github.sst.remake.util.render.ScissorUtils;
@@ -88,6 +89,7 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
     }
 
     private final List<NavTab> navTabs = new ArrayList<>();
+    private int gameplayGroupCount = 0;
     private int activeTabIndex = 0;
 
     // Master open/close & transition animations
@@ -132,11 +134,12 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
     private final Map<Object, Float> modeCapsuleGlow = new HashMap<>();
     private final Map<Module, Float> cardOpacityAnims = new HashMap<>();
     private final Map<Module, Float> cardHoverAnims = new HashMap<>();
-    // Persisted across GUI re-opens so reopening restores category tab, scroll position and folded groups
+    // Persisted across GUI re-opens so reopening restores category tab, search query, scroll position and folded groups
     private static final Map<String, Boolean> collapsedGroups = new HashMap<>();
     private static final Map<String, Float> groupExpandAnims = new HashMap<>();
     private static int savedTabIndex = 0;
     private static float savedScrollY = 0.0F;
+    private static String savedSearchQuery = "";
 
     // Interactive state
     private final List<HitBox> contentHitBoxes = new ArrayList<>();
@@ -145,6 +148,8 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
     private Object draggingSlider = null;
     private float dragTrackX = 0.0F;
     private float dragTrackW = 1.0F;
+    private float lastCameraDragX = 0.0F;
+    private float lastCameraDragY = 0.0F;
     private Module bindingModule = null;
     private TextInputSetting editingTextSetting = null;
 
@@ -171,6 +176,8 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
                 : "chibi/standby_0";
         rebuildTabs();
         activeTabIndex = MathHelper.clamp(savedTabIndex, 0, Math.max(0, navTabs.size() - 1));
+        searchQuery = savedSearchQuery == null ? "" : savedSearchQuery;
+        searchFocusAnim = searchQuery.isEmpty() ? 0.0F : 1.0F;
         scrollY = savedScrollY;
         targetScrollY = savedScrollY;
         ShaderUtils.applyBlurShader();
@@ -179,15 +186,11 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
 
     private void rebuildTabs() {
         navTabs.clear();
-        // Streamlined clean sidebar categories:
-        // - Player merges Player + Inventory (Category.ITEM)
-        // - Misc merges Misc + World (Category.WORLD)
-        // - Music sits cleanly at the very end after Config
-        Category[] order = {
-                Category.COMBAT, Category.MOVEMENT, Category.PLAYER,
-                Category.RENDER, Category.WORLD_RENDER, Category.GUI, Category.MISC
+        // Group 1 (Gameplay): Combat, Movement, Render, Player (merged with Item), Misc (merged with World)
+        Category[] gameplayOrder = {
+                Category.COMBAT, Category.MOVEMENT, Category.RENDER, Category.PLAYER, Category.MISC
         };
-        for (Category cat : order) {
+        for (Category cat : gameplayOrder) {
             if (Client.INSTANCE.moduleManager != null
                     && (!Client.INSTANCE.moduleManager.getModulesByCategory(cat).isEmpty()
                     || (cat == Category.PLAYER && !Client.INSTANCE.moduleManager.getModulesByCategory(Category.ITEM).isEmpty())
@@ -195,9 +198,30 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
                 navTabs.add(new NavTab(cat.name().toLowerCase(Locale.ROOT), cat.toString(), cat));
             }
         }
+        gameplayGroupCount = navTabs.size();
+
+        // Group 2 (Atmosphere, UI & Studio): World Render, Gui, Config, Music, Record
+        Category[] studioOrder = {Category.WORLD_RENDER, Category.GUI};
+        for (Category cat : studioOrder) {
+            if (Client.INSTANCE.moduleManager != null
+                    && !Client.INSTANCE.moduleManager.getModulesByCategory(cat).isEmpty()) {
+                navTabs.add(new NavTab(cat.name().toLowerCase(Locale.ROOT), cat.toString(), cat));
+            }
+        }
         navTabs.add(new NavTab("config", "Config", null));
         navTabs.add(new NavTab("music", "Music", null));
+        navTabs.add(new NavTab("record", "Record", null));
         activeTabIndex = MathHelper.clamp(activeTabIndex, 0, Math.max(0, navTabs.size() - 1));
+    }
+
+    public List<String> getTabKeysForTest() {
+        List<String> keys = new ArrayList<>(navTabs.size());
+        for (NavTab t : navTabs) keys.add(t.key);
+        return keys;
+    }
+
+    public int getGameplayGroupCountForTest() {
+        return gameplayGroupCount;
     }
 
     public boolean selectTabByKey(String key) {
@@ -213,12 +237,20 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
 
     public void selectCategoryByIndex(int index) {
         int clamped = MathHelper.clamp(index, 0, Math.max(0, navTabs.size() - 1));
-        if (clamped != activeTabIndex) {
+        boolean clearedSearch = !searchQuery.isEmpty();
+        if (clearedSearch) {
+            searchQuery = "";
+            savedSearchQuery = "";
+            searchFocused = false;
+        }
+        if (clamped != activeTabIndex || clearedSearch) {
             activeTabIndex = clamped;
             panelTransition = 0.0F;
             railTravelGlow = 1.0F;
             scrollY = 0.0F;
             targetScrollY = 0.0F;
+            savedTabIndex = activeTabIndex;
+            savedScrollY = 0.0F;
             closeColorPicker();
             editingTextSetting = null;
             SoundUtils.play("clicksound");
@@ -227,9 +259,25 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
 
     public void setSearchQueryForTest(String query) {
         this.searchQuery = query == null ? "" : query;
+        savedSearchQuery = this.searchQuery;
         this.searchFocused = !this.searchQuery.isEmpty();
         this.scrollY = 0.0F;
         this.targetScrollY = 0.0F;
+        savedScrollY = 0.0F;
+    }
+
+    public String getSearchQueryForTest() {
+        return this.searchQuery;
+    }
+
+    public void setScrollYForTest(float y) {
+        this.scrollY = Math.max(0.0F, y);
+        this.targetScrollY = this.scrollY;
+        savedScrollY = this.targetScrollY;
+    }
+
+    public float getScrollYForTest() {
+        return this.targetScrollY;
     }
 
     public void pluckSliderForShowcase(SliderSetting slider) {
@@ -241,6 +289,10 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
     public void requestClose() {
         if (!closing) {
             closing = true;
+            savedTabIndex = activeTabIndex;
+            savedScrollY = targetScrollY;
+            savedSearchQuery = searchQuery == null ? "" : searchQuery;
+            CoreRenderer.requestWorldPreviewCapture = false;
             searchFocused = false;
             bindingModule = null;
             editingTextSetting = null;
@@ -283,7 +335,13 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
     @Override
     public void updatePanelDimensions(int mouseX, int mouseY) {
         super.updatePanelDimensions(mouseX, mouseY);
-        if (draggingSlider != null) {
+        if ("wr_camera".equals(draggingSlider)) {
+            float dx = mouseX - lastCameraDragX;
+            float dy = mouseY - lastCameraDragY;
+            lastCameraDragX = mouseX;
+            lastCameraDragY = mouseY;
+            AetherisWorldRenderPanel.handleCameraLookDrag(dx, dy);
+        } else if (draggingSlider != null) {
             updateDraggingSlider(mouseX);
         }
     }
@@ -332,8 +390,10 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
             // Clear 'x' button at right end when query non-empty
             if (!searchQuery.isEmpty() && mouseX >= searchBoxX + searchBoxW - 26.0F) {
                 searchQuery = "";
+                savedSearchQuery = "";
                 scrollY = 0.0F;
                 targetScrollY = 0.0F;
+                savedScrollY = 0.0F;
                 SoundUtils.play("clicksound");
                 return true;
             }
@@ -362,8 +422,12 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
                         draggingSlider = hb.dragTarget;
                         dragTrackX = hb.dragX;
                         dragTrackW = hb.dragW;
+                        lastCameraDragX = mouseX;
+                        lastCameraDragY = mouseY;
                         editingTextSetting = null;
-                        updateDraggingSlider(mouseX);
+                        if (!"wr_camera".equals(draggingSlider)) {
+                            updateDraggingSlider(mouseX);
+                        }
                     } else if (hb.onClick != null) {
                         hb.onClick.run();
                     }
@@ -403,6 +467,10 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
             applyPickerColor();
         } else if (draggingSlider instanceof String s && s.startsWith("music_")) {
             AetherisMusicPanel.handleDrag(s, ratio);
+        } else if (draggingSlider instanceof String s && s.startsWith("rec_")) {
+            AetherisRecordPanel.handleDrag(s, ratio);
+        } else if (draggingSlider instanceof String s && s.startsWith("wr_")) {
+            AetherisWorldRenderPanel.handleDrag(s, ratio);
         }
     }
 
@@ -415,6 +483,9 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
 
     @Override
     public void keyPressed(int keyCode) {
+        if (AetherisRecordPanel.handleKeyPressed(keyCode)) {
+            return;
+        }
         if (bindingModule != null) {
             if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_DELETE || keyCode == GLFW.GLFW_KEY_BACKSPACE) {
                 bindingModule.setKeycode(0);
@@ -444,6 +515,10 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
             if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 if (!searchQuery.isEmpty()) {
                     searchQuery = "";
+                    savedSearchQuery = "";
+                    scrollY = 0.0F;
+                    targetScrollY = 0.0F;
+                    savedScrollY = 0.0F;
                 } else {
                     searchFocused = false;
                 }
@@ -451,8 +526,10 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
             }
             if (keyCode == GLFW.GLFW_KEY_BACKSPACE && !searchQuery.isEmpty()) {
                 searchQuery = searchQuery.substring(0, searchQuery.length() - 1);
+                savedSearchQuery = searchQuery;
                 scrollY = 0.0F;
                 targetScrollY = 0.0F;
+                savedScrollY = 0.0F;
                 return;
             }
             if (keyCode == GLFW.GLFW_KEY_ENTER) {
@@ -498,8 +575,10 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
         }
         if (searchFocused && searchQuery.length() < 32) {
             searchQuery += chr;
+            savedSearchQuery = searchQuery;
             scrollY = 0.0F;
             targetScrollY = 0.0F;
+            savedScrollY = 0.0F;
         }
     }
 
@@ -518,10 +597,16 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
         ShaderUtils.setShaderRadiusRounded(MathHelper.clamp(openProgress * 1.15F, 0.0F, 1.0F));
 
         if (closing && openProgress <= 0.015F) {
+            CoreRenderer.requestWorldPreviewCapture = false;
             ShaderUtils.resetShader();
             client.setScreen(null);
             return;
         }
+        NavTab curPreviewTab = navTabs.isEmpty() ? null : navTabs.get(activeTabIndex);
+        CoreRenderer.requestWorldPreviewCapture = !closing
+                && searchQuery.isEmpty()
+                && curPreviewTab != null
+                && "world_render".equals(curPreviewTab.key);
 
         panelTransition = AetherisPalette.approach(panelTransition, 1.0F, 9.5F, dt);
         searchFocusAnim = AetherisPalette.approach(searchFocusAnim, (searchFocused || !searchQuery.isEmpty()) ? 1.0F : 0.0F, 12.0F, dt);
@@ -546,9 +631,9 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
         RenderUtils.drawRoundedRect(0.0F, 0.0F, winW, winH,
                 AetherisPalette.rgba(AetherisPalette.surfaceLowest(), 0.24F * easeOpen));
 
-        // Shell geometry (max-w-[920px], ~548px tall)
-        shellW = Math.min(920.0F, winW - 92.0F);
-        shellH = Math.min(548.0F, winH - 96.0F);
+        // Enlarged spacious shell geometry (up to 1060x640, breathing room on all monitors)
+        shellW = Math.min(1060.0F, winW - 56.0F);
+        shellH = Math.min(640.0F, winH - 56.0F);
         shellX = Math.round((winW - shellW) * 0.5F);
         shellY = Math.round((winH - shellH) * 0.5F);
 
@@ -574,16 +659,16 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
             StateManager.translatef(-pivX, -pivY, 0.0F);
         }
 
-        // Main Borderless Win11 Fluent Acrylic Window Shell (deeper smoked glass depth, zero outline)
+        // Main Smoked Obsidian Translucent Acrylic Window Shell (SDF AA corners + unified Moon shadow!)
         AetherisPalette.drawAcrylicPanel(shellX, shellY, shellW, shellH, AetherisPalette.RADIUS_MD,
-                AetherisPalette.surface(), 0.48F * easeOpen,
-                0, 0.0F,
-                0.0F, 0.50F * easeOpen, true);
+                0x0E1115, 0.56F * easeOpen,
+                0xFFFFFF, 0.065F * easeOpen,
+                0.0F, 0.35F * easeOpen, true);
 
         cornerGhostSettle = AetherisPalette.approach(cornerGhostSettle, 1.0F, 7.2F, dt);
         paletteBloomAnim = AetherisPalette.approach(paletteBloomAnim, 0.0F, 6.5F, dt);
 
-        float railW = 176.0F;
+        float railW = 186.0F;
         float headerH = 62.0F;
 
         // Left Navigation Rail (#0E0E0F @ 24% + right border #43474B @ 30%)
@@ -613,21 +698,24 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
     // Left Navigation Rail
     // -------------------------------------------------------------------------
     private void drawLeftRail(float railW, int mx, int my, float alpha, float dt) {
-        RenderUtils.beginRoundedStencil(shellX, shellY, shellW, shellH, AetherisPalette.RADIUS_MD);
+        // Silky SDF-AA dark carbon sidebar (#080B0E @ 56% + crisp right hairline divider, ZERO binary stencil!)
+        ScissorUtils.startScissorRect(shellX, shellY, railW, shellH);
         try {
-            RenderUtils.drawRect(shellX, shellY, railW, shellH,
-                    AetherisPalette.rgba(AetherisPalette.surfaceLowest(), 0.44F * alpha));
+            CoreRenderer.drawRoundedRectSDF(shellX, shellY, railW + AetherisPalette.RADIUS_MD, shellH,
+                    AetherisPalette.RADIUS_MD, AetherisPalette.rgba(0x080B0E, 0.56F * alpha));
         } finally {
-            RenderUtils.endRoundedStencil();
+            ScissorUtils.restoreScissor();
         }
+        RenderUtils.drawRect(shellX + railW - 1.0F, shellY + 1.0F, 1.0F, shellH - 2.0F,
+                AetherisPalette.rgba(0xFFFFFF, 0.065F * alpha));
 
-        // Brand Header (30x30 borderless smoked glass badge with random single-character Bocchi chibi GIF + "Jello")
+        // Brand Header (30x30 smoked carbon badge with random single-character Bocchi chibi GIF + "Jello")
         float pad = 12.0F;
         float brandX = shellX + pad + 6.0F;
         float brandY = shellY + pad + 3.0F;
         CharacterStandeeManager.StandeeAsset activeStandee = CharacterStandeeManager.INSTANCE.activeAsset();
         RenderUtils.drawSmoothRoundedRect(brandX, brandY, 30.0F, 30.0F, AetherisPalette.RADIUS_SM,
-                AetherisPalette.rgba(AetherisPalette.surfaceLowest(), 0.76F * alpha));
+                AetherisPalette.rgba(0x0B0F14, 0.78F * alpha));
         if (Client.INSTANCE.hudProcessor != null) {
             RenderUtils.beginRoundedStencil(brandX, brandY, 30.0F, 30.0F, AetherisPalette.RADIUS_SM);
             try {
@@ -643,16 +731,19 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
         RenderUtils.drawString(AetherisPalette.headlineMd(), brandX + 38.0F, brandY + 15.0F, "Jello",
                 AetherisPalette.rgba(AetherisPalette.ON_SURFACE, alpha), FontAlignment.LEFT, FontAlignment.CENTER);
 
-        // Category Tab List (airy decluttered cadence with unobstructed lower glass stage for the character bust)
-        float tabStartY = brandY + 38.0F;
+        // Category Tab List split cleanly into Gameplay Group | Divider | Atmosphere & Studio Group
+        float tabStartY = brandY + 40.0F;
         boolean hasStandee = activeStandee != null && activeStandee.activeBustFrame() != null;
-        float bottomReserve = hasStandee ? 196.0F : 28.0F;
-        float availTabH = Math.max(180.0F, shellH - (tabStartY - shellY) - bottomReserve);
+        boolean hasDivider = gameplayGroupCount > 0 && gameplayGroupCount < navTabs.size();
+        float dividerGap = hasDivider ? 13.0F : 0.0F;
+        float bottomReserve = hasStandee ? 186.0F : 24.0F;
+        float availTabH = Math.max(200.0F, shellH - (tabStartY - shellY) - bottomReserve - dividerGap);
         float tabGap = 3.0F;
-        float tabH = Math.min(hasStandee ? 28.0F : 32.0F,
+        float tabH = Math.min(hasStandee ? 30.0F : 34.0F,
                 Math.max(24.0F, (availTabH - tabGap * Math.max(0, navTabs.size() - 1)) / Math.max(1, navTabs.size())));
         float tabW = railW - pad * 2.0F;
-        float targetTabY = tabStartY + activeTabIndex * (tabH + tabGap);
+        float targetTabY = tabStartY + activeTabIndex * (tabH + tabGap)
+                + (hasDivider && activeTabIndex >= gameplayGroupCount ? dividerGap : 0.0F);
         float targetPillY = targetTabY + (tabH - 14.0F) * 0.5F;
 
         // Smooth Fluent sliding active-tab capsule + elastic Win11 worm indicator
@@ -671,11 +762,19 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
             activePillY = AetherisPalette.approach(activePillY, targetPillY, 16.5F, dt);
         }
 
+        // Subtle horizontal divider separating Gameplay tabs from WorldRender / Gui / Config / Music / Record
+        if (hasDivider) {
+            float divY = tabStartY + gameplayGroupCount * (tabH + tabGap) - tabGap * 0.5F + dividerGap * 0.5F;
+            RenderUtils.drawRect(shellX + pad + 8.0F, divY, tabW - 16.0F, 1.0F,
+                    AetherisPalette.rgba(0xFFFFFF, 0.11F * alpha));
+        }
+
         // First draw hover highlights for unselected tabs
         for (int i = 0; i < navTabs.size(); i++) {
             NavTab tab = navTabs.get(i);
             float tx = shellX + pad;
-            float ty = tabStartY + i * (tabH + tabGap);
+            float ty = tabStartY + i * (tabH + tabGap)
+                    + (hasDivider && i >= gameplayGroupCount ? dividerGap : 0.0F);
             tab.x = tx;
             tab.y = ty;
             tab.w = tabW;
@@ -686,18 +785,18 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
             tab.hoverAnim = AetherisPalette.approach(tab.hoverAnim, hovered ? 1.0F : 0.0F, 14.0F, dt);
             tab.selectAnim = AetherisPalette.approach(tab.selectAnim, selected ? 1.0F : 0.0F, 14.0F, dt);
 
-            float hoverBgAlpha = 0.48F * tab.hoverAnim * (1.0F - tab.selectAnim) * alpha;
+            float hoverBgAlpha = 0.54F * tab.hoverAnim * (1.0F - tab.selectAnim) * alpha;
             if (hoverBgAlpha > 0.01F) {
                 RenderUtils.drawSmoothRoundedRect(tx, ty, tabW, tabH, AetherisPalette.RADIUS_SM,
-                        AetherisPalette.rgba(AetherisPalette.surfaceContainer(), hoverBgAlpha));
+                        AetherisPalette.rgba(0x161C23, hoverBgAlpha));
             }
         }
 
-        // Single unified sliding active capsule gliding across the sidebar (deeper smoked pill)
+        // Single unified sliding active capsule gliding across the sidebar (deep smoked glass highlight)
         if (!navTabs.isEmpty()) {
             float tx = shellX + pad;
             int activeBg = AetherisPalette.lerpRgba(
-                    AetherisPalette.surfaceLowest(),
+                    0x131920,
                     AetherisPalette.primary(),
                     0.18F + 0.14F * railTravelGlow,
                     (0.78F + 0.10F * railTravelGlow) * alpha
@@ -739,7 +838,7 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
                 lastStandeeCharacter = activeStandee.character;
             }
             standeeSwapAnim = AetherisPalette.approach(standeeSwapAnim, 1.0F, 9.5F, dt);
-            float tabsBottomY = tabStartY + navTabs.size() * (tabH + tabGap);
+            float tabsBottomY = tabStartY + navTabs.size() * (tabH + tabGap) + dividerGap;
             drawSidebarIntegratedStandee(activeStandee, shellX, tabsBottomY + 6.0F, railW,
                     (shellY + shellH) - (tabsBottomY + 6.0F), mx, my, alpha);
         }
@@ -774,8 +873,11 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
         searchBoxY = midY - searchBoxH * 0.5F;
 
         RenderUtils.drawSmoothRoundedRect(searchBoxX, searchBoxY, searchBoxW, searchBoxH, searchBoxH * 0.5F,
-                AetherisPalette.lerpRgba(AetherisPalette.surfaceLowest(), AetherisPalette.surfaceContainer(),
-                        0.36F * searchFocusAnim, (0.66F + 0.16F * searchFocusAnim) * alpha));
+                AetherisPalette.lerpRgba(0x0A0D10, 0x131920,
+                        0.42F * searchFocusAnim, (0.72F + 0.14F * searchFocusAnim) * alpha));
+        CoreRenderer.drawRoundedOutlineSDF(searchBoxX, searchBoxY, searchBoxW, searchBoxH, searchBoxH * 0.5F, 1.0F,
+                AetherisPalette.rgba(searchFocused ? AetherisPalette.primary() : 0xFFFFFF,
+                        (searchFocused ? 0.30F : 0.065F) * alpha));
 
         // Magnifying glass vector icon
         int searchIconCol = AetherisPalette.lerpRgba(AetherisPalette.ON_SURFACE_VARIANT, AetherisPalette.primary(), searchFocusAnim, alpha);
@@ -854,6 +956,7 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
     private void drawContentArea(int mx, int my, float alpha, float dt) {
         savedTabIndex = activeTabIndex;
         savedScrollY = targetScrollY;
+        savedSearchQuery = searchQuery == null ? "" : searchQuery;
         ScissorUtils.startScissorRect(contentX, contentY, contentW, contentH);
 
         float pad = 22.0F;
@@ -862,10 +965,45 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
         float startY = Math.round(contentY + pad - scrollY);
 
         NavTab activeTab = navTabs.isEmpty() ? null : navTabs.get(activeTabIndex);
+        boolean isWorldRenderTab = activeTab != null && "world_render".equals(activeTab.key) && searchQuery.isEmpty();
         boolean isConfigTab = activeTab != null && "config".equals(activeTab.key) && searchQuery.isEmpty();
         boolean isMusicTab = activeTab != null && "music".equals(activeTab.key);
+        boolean isRecordTab = activeTab != null && "record".equals(activeTab.key);
 
-        if (isMusicTab) {
+        if (isWorldRenderTab) {
+            float fullW = contentW - pad * 2.0F;
+            float totalH = AetherisWorldRenderPanel.render(contentX + pad, startY, fullW, mx, my, alpha, dt,
+                    new AetherisMusicPanel.HitRegistrar() {
+                        @Override
+                        public void addClick(float hx, float hy, float hw, float hh, Runnable onClick) {
+                            contentHitBoxes.add(new HitBox(hx, hy, hw, hh, onClick));
+                        }
+
+                        @Override
+                        public void addDrag(float hx, float hy, float hw, float hh, String dragId, float tx, float tw) {
+                            contentHitBoxes.add(new HitBox(hx, hy, hw, hh, null, dragId, tx, tw));
+                        }
+                    },
+                    (colorSetting, anchor) -> openColorPicker(colorSetting, anchor[0], anchor[1]));
+            maxScrollY = Math.max(0.0F, totalH + pad * 2.0F - contentH);
+            targetScrollY = MathHelper.clamp(targetScrollY, 0.0F, maxScrollY);
+        } else if (isRecordTab) {
+            float fullW = contentW - pad * 2.0F;
+            float totalH = AetherisRecordPanel.render(contentX + pad, startY, fullW, mx, my, alpha, dt, searchQuery,
+                    new AetherisMusicPanel.HitRegistrar() {
+                        @Override
+                        public void addClick(float hx, float hy, float hw, float hh, Runnable onClick) {
+                            contentHitBoxes.add(new HitBox(hx, hy, hw, hh, onClick));
+                        }
+
+                        @Override
+                        public void addDrag(float hx, float hy, float hw, float hh, String dragId, float tx, float tw) {
+                            contentHitBoxes.add(new HitBox(hx, hy, hw, hh, null, dragId, tx, tw));
+                        }
+                    });
+            maxScrollY = Math.max(0.0F, totalH + pad * 2.0F - contentH);
+            targetScrollY = MathHelper.clamp(targetScrollY, 0.0F, maxScrollY);
+        } else if (isMusicTab) {
             float fullW = contentW - pad * 2.0F;
             float totalH = AetherisMusicPanel.render(contentX + pad, startY, fullW, mx, my, alpha, dt, searchQuery,
                     new AetherisMusicPanel.HitRegistrar() {
@@ -1111,9 +1249,9 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
         String key = mod.name + ":" + groupName;
         Boolean state = collapsedGroups.get(key);
         if (state != null) return state;
-        // For Theme, start with core visual groups open and secondary sub-groups neatly folded
+        // For Theme, start with Appearance & Glass & Shadow open and Fluid / HUD & Island neatly folded
         if (mod instanceof VisualThemeModule) {
-            return !("General".equals(groupName) || "Glass & Blur".equals(groupName) || "Smoke Effect".equals(groupName));
+            return !("Appearance".equals(groupName) || "Glass & Shadow".equals(groupName));
         }
         return false;
     }
@@ -1186,11 +1324,11 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
 
         float cardAlpha = alpha * enabledOp;
 
-        // Elevated Borderless Smoked Acrylic Card (deeper fill so buttons & controls stand out cleanly)
+        // Smoked translucent obsidian module card with whisper-thin glass rim (SDF AA corners!)
         AetherisPalette.drawAcrylicPanel(x, y, w, h, AetherisPalette.RADIUS_CARD,
-                AetherisPalette.surfaceContainer(), (0.54F + 0.10F * hoverA) * cardAlpha,
-                0, 0.0F,
-                0.0F, 0.18F * cardAlpha, false);
+                0x11161B, (0.54F + 0.10F * hoverA) * cardAlpha,
+                0xFFFFFF, 0.055F * cardAlpha,
+                0.0F, 0.0F, false);
 
         float pad = 16.0F;
         float innerW = w - pad * 2.0F;
@@ -1624,9 +1762,9 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
         float pY = startY + slideY;
 
         AetherisPalette.drawAcrylicPanel(pX, pY, colW, profCardH, AetherisPalette.RADIUS_CARD,
-                AetherisPalette.surfaceContainer(), 0.54F * a,
-                0, 0.0F,
-                0.0F, 0.18F * a, false);
+                0x11161B, 0.56F * a,
+                0xFFFFFF, 0.055F * a,
+                0.0F, 0.0F, false);
 
         float pad = 16.0F;
         RenderUtils.drawString(AetherisPalette.titleSm(), pX + pad, pY + pad + 8.0F, "Profiles",
@@ -1680,9 +1818,9 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
         float palCardH = 16.0F + 28.0F + 10.0F + palRows * tileH + (palRows - 1) * tileGap + 16.0F;
 
         AetherisPalette.drawAcrylicPanel(pX, palY, colW, palCardH, AetherisPalette.RADIUS_CARD,
-                AetherisPalette.surfaceContainer(), 0.54F * a,
-                0, 0.0F,
-                0.0F, 0.18F * a, false);
+                0x11161B, 0.56F * a,
+                0xFFFFFF, 0.055F * a,
+                0.0F, 0.0F, false);
 
         RenderUtils.drawString(AetherisPalette.titleSm(), pX + pad, palY + pad + 8.0F, "Color Palette",
                 AetherisPalette.rgba(AetherisPalette.ON_SURFACE, a), FontAlignment.LEFT, FontAlignment.CENTER);
@@ -1766,7 +1904,7 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
         float toolsY = tY + themeCardH + gap;
         float toolsH = 82.0F;
         AetherisPalette.drawAcrylicPanel(tX, toolsY, colW, toolsH, AetherisPalette.RADIUS_CARD,
-                AetherisPalette.surfaceContainer(), 0.54F * a, 0, 0.0F, 0.0F, 0.16F * a, false);
+                0x11161B, 0.56F * a, 0xFFFFFF, 0.055F * a, 0.0F, 0.0F, false);
         RenderUtils.drawString(AetherisPalette.titleSm(), tX + pad, toolsY + pad + 8.0F, "Quick Tools",
                 AetherisPalette.rgba(AetherisPalette.ON_SURFACE, a), FontAlignment.LEFT, FontAlignment.CENTER);
         float btnW3 = (colW - pad * 2.0F - 12.0F) / 3.0F;
@@ -1907,9 +2045,9 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
         StateManager.translatef(-(popoverX + popoverW * 0.5F), -(popoverY + popoverH * 0.5F), 0.0F);
 
         AetherisPalette.drawAcrylicPanel(popoverX, popoverY, popoverW, popoverH, AetherisPalette.RADIUS_MD,
-                AetherisPalette.surfaceContainer(), 0.86F * alpha,
-                0, 0.0F,
-                0.0F, 0.52F * alpha, true);
+                0x0F1419, 0.88F * alpha,
+                0xFFFFFF, 0.075F * alpha,
+                0.0F, 0.35F * alpha, true);
 
         float pad = 16.0F;
         float innerW = popoverW - pad * 2.0F;
@@ -1999,6 +2137,13 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
     }
 
     private void drawCategoryIcon(float cx, float cy, String key, int color) {
+        int drawColor = color;
+        if ("record".equalsIgnoreCase(key) && io.github.sst.remake.record.ClientRecorderManager.INSTANCE.isRecording()) {
+            drawColor = (color & 0xFF000000) | 0xE06C75;
+        }
+        if (AetherisMaterialIcons.draw(AetherisMaterialIcons.categoryKeyIcon(key), cx, cy, 15.0F, drawColor)) {
+            return;
+        }
         switch (key) {
             case "combat" -> {
                 AetherisPalette.drawCircleOutline(cx, cy, 5.2F, 1.25F, color);
@@ -2030,6 +2175,10 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
                 RenderUtils.drawRect(cx + 3.8F, cy - 6.2F, 1.4F, 7.6F, color);
                 RenderUtils.drawRect(cx - 2.2F, cy - 6.0F, 7.4F, 1.8F, color);
             }
+            case "record" -> {
+                AetherisPalette.drawCircleOutline(cx, cy, 5.4F, 1.25F, color);
+                RenderUtils.drawSmoothRoundedRect(cx - 2.5F, cy - 2.5F, 5.0F, 5.0F, 2.5F, drawColor);
+            }
             default -> {
                 RenderUtils.drawSmoothRoundedOutline(cx - 5.0F, cy - 5.0F, 10.0F, 10.0F, 2.5F, 1.2F, color);
                 RenderUtils.drawSmoothRoundedRect(cx - 1.5F, cy - 1.5F, 3.0F, 3.0F, 1.5F, color);
@@ -2038,11 +2187,13 @@ public class AetherisClickGuiScreen extends Screen implements IMinecraft {
     }
 
     private void drawSearchIcon(float cx, float cy, int color) {
+        if (AetherisMaterialIcons.draw("search", cx, cy, 14.5F, color)) return;
         AetherisPalette.drawCircleOutline(cx - 1.2F, cy - 1.2F, 4.6F, 1.3F, color);
         AetherisPalette.drawVectorStroke(new float[]{cx + 2.2F, cy + 2.2F, cx + 5.6F, cy + 5.6F}, false, 1.4F, color);
     }
 
     private void drawSaveIcon(float cx, float cy, int color) {
+        if (AetherisMaterialIcons.draw("save", cx, cy, 14.5F, color)) return;
         RenderUtils.drawSmoothRoundedOutline(cx - 5.0F, cy - 5.5F, 10.0F, 11.0F, 1.5F, 1.25F, color);
         RenderUtils.drawRect(cx - 2.6F, cy - 5.0F, 5.2F, 3.2F, color);
         RenderUtils.drawRect(cx - 2.8F, cy + 1.0F, 5.6F, 3.2F, color);

@@ -14,7 +14,7 @@ import io.github.sst.remake.util.render.ScissorUtils;
 import io.github.sst.remake.util.render.font.FontAlignment;
 import io.github.sst.remake.util.render.shader.ShaderUtils;
 import io.github.sst.remake.util.system.io.audio.SoundUtils;
-import net.minecraft.client.gui.screen.TitleScreen;
+import io.github.sst.remake.gui.screen.holder.JelloMainMenuHolder;
 import net.minecraft.util.math.MathHelper;
 import org.lwjgl.glfw.GLFW;
 import org.newdawn.slick.opengl.texture.Texture;
@@ -319,7 +319,7 @@ public class AetherisAltManagerScreen extends Screen implements IMinecraft {
         openProgress = AetherisPalette.approach(openProgress, closing ? 0.0F : 1.0F, closing ? 15.0F : 12.0F, dt);
         if (closing && openProgress <= 0.02F) {
             ShaderUtils.resetShader();
-            client.setScreen(new TitleScreen());
+            client.setScreen(new JelloMainMenuHolder());
             return;
         }
 

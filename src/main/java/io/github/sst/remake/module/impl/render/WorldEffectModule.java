@@ -148,6 +148,16 @@ public class WorldEffectModule extends Module {
         return instance != null && instance.enabled && instance.whiteDrizzle.value;
     }
 
+    /** Fast gate so WorldDepthSnapshot & WorldRenderCapture do zero GPU blits when no world shader pass is active. */
+    public static boolean needsWorldPostProcess() {
+        if (instance == null || !instance.enabled) return false;
+        return instance.fogBlur.value
+                || instance.floatingFog.value
+                || instance.hazeFilter.value
+                || instance.rainReflections.value
+                || instance.whiteDrizzle.value;
+    }
+
     public static void setSnowPass(boolean snow) {
         snowPass = snow;
     }

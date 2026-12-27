@@ -11,14 +11,13 @@ import io.github.sst.remake.event.impl.game.render.RenderWorld2DEvent;
 import io.github.sst.remake.event.impl.game.world.LoadWorldEvent;
 import io.github.sst.remake.module.Category;
 import io.github.sst.remake.module.Module;
+import io.github.sst.remake.module.ModuleScope;
 import io.github.sst.remake.module.impl.render.MvpOutroModule;
-import io.github.sst.remake.module.impl.world.ViaFixModule;
 import io.github.sst.remake.setting.impl.BooleanSetting;
 import io.github.sst.remake.setting.impl.ModeSetting;
 import io.github.sst.remake.setting.impl.SliderSetting;
 import io.github.sst.remake.util.game.combat.RotationUtils;
 import io.github.sst.remake.util.game.combat.data.Rotation;
-import io.github.sst.remake.util.game.net.ViaUtils;
 import io.github.sst.remake.util.game.player.InventoryUtils;
 import io.github.sst.remake.util.game.world.RaytraceUtils;
 import io.github.sst.remake.util.math.color.ClientColors;
@@ -183,7 +182,11 @@ public class ChestStealerModule extends Module {
     private static final double FITTS_W = 32.0;
 
     public ChestStealerModule() {
-        super("ChestStealer", "Steals items from chests.", Category.ITEM);
+        this(ModuleScope.HVH);
+    }
+
+    public ChestStealerModule(ModuleScope scope) {
+        super("ChestStealer", "Steals items from chests.", Category.ITEM, scope);
     }
 
     @Override
@@ -463,7 +466,6 @@ public class ChestStealerModule extends Module {
             return;
         }
 
-        boolean legacySafe = ViaFixModule.isChestFixActive() || ViaUtils.isLegacy18();
         if (!chestHandler.getCursorStack().isEmpty()) {
             return;
         }
@@ -485,20 +487,12 @@ public class ChestStealerModule extends Module {
                     client.player
             );
             lastClickAtMs = now;
-            if (legacySafe) {
-                legacyCloseWaitTicks = 1;
-                return;
-            }
             if (delay.value > 0.0f) {
                 return;
             }
         }
 
         if (!foundStealable) {
-            if (legacySafe && legacyCloseWaitTicks > 0) {
-                legacyCloseWaitTicks--;
-                return;
-            }
             client.player.closeHandledScreen();
             silentStealing = false;
             stealingInProgress = false;
@@ -719,7 +713,6 @@ public class ChestStealerModule extends Module {
             return;
         }
 
-        boolean legacySafe = ViaFixModule.isChestFixActive() || ViaUtils.isLegacy18();
         if (!handler.getCursorStack().isEmpty()) {
             return;
         }
@@ -780,20 +773,12 @@ public class ChestStealerModule extends Module {
             lastClickAtMs = now;
             clickCount++;
 
-            if (legacySafe) {
-                legacyCloseWaitTicks = 1;
-                return;
-            }
             if (mode.value.equals("Smart") || delay.value > 0.0f) {
                 return;
             }
         }
 
         if (!foundStealable) {
-            if (legacySafe && legacyCloseWaitTicks > 0) {
-                legacyCloseWaitTicks--;
-                return;
-            }
             stealingInProgress = false;
             if (close.value) {
                 client.player.closeHandledScreen();

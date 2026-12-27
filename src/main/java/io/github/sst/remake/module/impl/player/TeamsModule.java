@@ -36,7 +36,7 @@ public final class TeamsModule extends Module {
     public static boolean isOnSameTeam(Entity entity) {
         if (!Client.INSTANCE.started || Client.INSTANCE.moduleManager == null) return false;
         TeamsModule mod = Client.INSTANCE.moduleManager.getModule(TeamsModule.class);
-        if (mod == null || !mod.enabled) return false;
+        if (mod == null || !mod.enabled || !Client.INSTANCE.moduleManager.isActiveInCurrentMode(mod)) return false;
         if (client == null || client.player == null || entity == null || entity == client.player) return false;
 
         if (mod.nameColor.value && hasSameDisplayNameColor(client.player, entity)) {

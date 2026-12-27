@@ -34,13 +34,13 @@ public class WeatherModule extends Module {
     public final SliderSetting rainStrength = new SliderSetting("Rain Strength", "Rain intensity (up to 2x downpour)", 1.0F, 0.0F, 2.0F, 0.05F);
     public final SliderSetting snowStrength = new SliderSetting("Snow Strength", "Snowfall intensity (up to 2x blizzard, works in all biomes)", 1.0F, 0.0F, 2.0F, 0.05F);
     public final SliderSetting thunderStrength = new SliderSetting("Thunder Strength", "Thunder & storm intensity (up to 2x)", 1.0F, 0.0F, 2.0F, 0.05F);
-    private final BooleanSetting ignoreServerWeather = new BooleanSetting("Ignore Server Weather", "Cancel server weather updates while active", true);
-    private final ModeSetting timePreset = new ModeSetting("Time Preset", "Quick client time preset", 0,
+    public final BooleanSetting ignoreServerWeather = new BooleanSetting("Ignore Server Weather", "Cancel server weather updates while active", true);
+    public final ModeSetting timePreset = new ModeSetting("Time Preset", "Quick client time preset", 0,
             "Custom", "Sunrise", "Noon", "Sunset", "Midnight");
-    private final SliderSetting time = new SliderSetting("Time", "Client time of day in hours, 0 = Vanilla", 0.0F, 0.0F, 24.0F, 0.3F)
+    public final SliderSetting time = new SliderSetting("Time", "Client time of day in hours, 0 = Vanilla", 0.0F, 0.0F, 24.0F, 0.3F)
             .hide(() -> !timePreset.value.equals("Custom"));
-    private final SliderSetting timeSpeed = new SliderSetting("Time Speed", "Animated day-cycle speed, 0 = locked", 0.0F, 0.0F, 5.0F, 0.1F);
-    private final ModeSetting lightning = new ModeSetting("Lightning", "Client-side lightning strikes", 0,
+    public final SliderSetting timeSpeed = new SliderSetting("Time Speed", "Animated day-cycle speed, 0 = locked", 0.0F, 0.0F, 5.0F, 0.1F);
+    public final ModeSetting lightning = new ModeSetting("Lightning", "Client-side lightning strikes", 0,
             "Disabled", "Vanilla", "Uncommon", "Common", "Frequent", "Intense", "Chaotic");
 
     private static final Random RANDOM = new Random();

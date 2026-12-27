@@ -5,6 +5,7 @@ import io.github.sst.remake.data.bus.Subscribe;
 import io.github.sst.remake.event.impl.game.player.*;
 import io.github.sst.remake.module.Category;
 import io.github.sst.remake.module.Module;
+import io.github.sst.remake.module.ModuleScope;
 import io.github.sst.remake.setting.impl.*;
 import net.minecraft.enchantment.Enchantments;
 import net.minecraft.item.Items;
@@ -12,7 +13,11 @@ import net.minecraft.screen.slot.SlotActionType;
 
 public final class AutoArmorModule extends Module {
     public AutoArmorModule() {
-        super("AutoArmor", "Equips better armor and stores replaced items.", Category.ITEM);
+        this(ModuleScope.HVH);
+    }
+
+    public AutoArmorModule(ModuleScope scope) {
+        super("AutoArmor", "Equips better armor and stores replaced items.", Category.ITEM, scope);
     }
 
     private final BooleanSetting inventoryOnly = new BooleanSetting("Inventory Only", "Only when your inventory is open", false);
@@ -21,8 +26,12 @@ public final class AutoArmorModule extends Module {
 
     @Subscribe
     public void tick(ClientPlayerTickEvent e) {
-        if (e.isPost() || Client.INSTANCE.moduleManager.isBridgeActive()
-                || System.nanoTime() < nextClick || !InventoryActions.ready(inventoryOnly.value)) return;
+        if (e.isPost() || System.nanoTime() < nextClick || !InventoryActions.ready(inventoryOnly.value)) return;
+        if (!InventoryActions.isPlayerInventoryOpen() && Client.INSTANCE.moduleManager.isAutoBridgeActive()) return;
+        // Wait until InvManager finishes deciding/sorting kept items and dropping trash before equipping armor
+        InvManagerModule invManager = Client.INSTANCE.moduleManager != null
+                ? Client.INSTANCE.moduleManager.getModule(InvManagerModule.class) : null;
+        if (invManager != null && invManager.hasPendingSortOrClean()) return;
         var p = client.player;
         var handler = p.playerScreenHandler;
         for (int armor = 5; armor <= 8; armor++) {

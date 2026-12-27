@@ -131,6 +131,7 @@ public class BlockUtils implements IMinecraft {
 
         // Exclude block types that usually should not be used for automated placement.
         return !(block instanceof ButtonBlock)
+                && !(block instanceof CobwebBlock)
                 && !(block instanceof PlantBlock)
                 && !(block instanceof TrapdoorBlock)
                 && !(block instanceof AbstractPressurePlateBlock)

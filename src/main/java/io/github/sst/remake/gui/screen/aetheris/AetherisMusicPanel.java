@@ -175,7 +175,7 @@ public final class AetherisMusicPanel {
         // ---------------------------------------------------------------------
         float barH = 34.0F;
         AetherisPalette.drawAcrylicPanel(x, curY, fullW, barH, AetherisPalette.RADIUS_CARD,
-                AetherisPalette.surfaceContainer(), 0.72F * alpha, 0, 0.0F, 0.0F, 0.24F * alpha, false);
+                0x11161B, 0.56F * alpha, 0xFFFFFF, 0.055F * alpha, 0.0F, 0.0F, false);
 
         float pillX = x + 6.0F;
         float pillY = curY + 5.0F;
@@ -244,7 +244,7 @@ public final class AetherisMusicPanel {
         // ---------------------------------------------------------------------
         float heroH = 148.0F;
         AetherisPalette.drawAcrylicPanel(x, curY, fullW, heroH, AetherisPalette.RADIUS_CARD,
-                AetherisPalette.surfaceContainer(), 0.78F * alpha, 0, 0.0F, 0.0F, 0.30F * alpha, false);
+                0x11161B, 0.58F * alpha, 0xFFFFFF, 0.055F * alpha, 0.0F, 0.0F, false);
 
         // Resolve live track info across YouTube / Spotify / NetEase / Smoke preview
         SpotifyRemote remote = processor.spotifySource();
@@ -464,7 +464,7 @@ public final class AetherisMusicPanel {
         if (activeSource == SourceTab.NETEASE) {
             float cardH = 126.0F;
             AetherisPalette.drawAcrylicPanel(x, curY, fullW, cardH, AetherisPalette.RADIUS_CARD,
-                    AetherisPalette.surfaceContainer(), 0.74F * alpha, 0, 0.0F, 0.0F, 0.24F * alpha, false);
+                    0x11161B, 0.56F * alpha, 0xFFFFFF, 0.055F * alpha, 0.0F, 0.0F, false);
             RenderUtils.drawString(AetherisPalette.titleSm(), x + 18.0F, curY + 24.0F, "NetEase Cloud Music Hook",
                     AetherisPalette.rgba(AetherisPalette.ON_SURFACE, alpha), FontAlignment.LEFT, FontAlignment.CENTER);
             RenderUtils.drawString(AetherisPalette.bodyMd(), x + 18.0F, curY + 48.0F,
@@ -491,7 +491,7 @@ public final class AetherisMusicPanel {
         if (activeSource == SourceTab.SPOTIFY) {
             float cardH = 126.0F;
             AetherisPalette.drawAcrylicPanel(x, curY, fullW, cardH, AetherisPalette.RADIUS_CARD,
-                    AetherisPalette.surfaceContainer(), 0.74F * alpha, 0, 0.0F, 0.0F, 0.24F * alpha, false);
+                    0x11161B, 0.56F * alpha, 0xFFFFFF, 0.055F * alpha, 0.0F, 0.0F, false);
             RenderUtils.drawString(AetherisPalette.titleSm(), x + 18.0F, curY + 24.0F, "Spotify Desktop Sync",
                     AetherisPalette.rgba(AetherisPalette.ON_SURFACE, alpha), FontAlignment.LEFT, FontAlignment.CENTER);
             RenderUtils.drawString(AetherisPalette.bodyMd(), x + 18.0F, curY + 48.0F,
@@ -539,7 +539,7 @@ public final class AetherisMusicPanel {
         float playlistBarH = (chipCursorY + chipH + plCardPad) - curY;
 
         AetherisPalette.drawAcrylicPanel(x, curY, fullW, playlistBarH, AetherisPalette.RADIUS_CARD,
-                AetherisPalette.surfaceContainer(), 0.72F * alpha, 0, 0.0F, 0.0F, 0.22F * alpha, false);
+                0x11161B, 0.56F * alpha, 0xFFFFFF, 0.055F * alpha, 0.0F, 0.0F, false);
 
         chipCursorX = px;
         chipCursorY = py;
@@ -606,7 +606,7 @@ public final class AetherisMusicPanel {
         float listH = 44.0F + Math.max(1, visibleCount) * (rowH + rowGap) + 12.0F;
 
         AetherisPalette.drawAcrylicPanel(x, curY, fullW, listH, AetherisPalette.RADIUS_CARD,
-                AetherisPalette.surfaceContainer(), 0.72F * alpha, 0, 0.0F, 0.0F, 0.22F * alpha, false);
+                0x11161B, 0.56F * alpha, 0xFFFFFF, 0.055F * alpha, 0.0F, 0.0F, false);
         RenderUtils.drawString(AetherisPalette.labelLg(), x + 16.0F, curY + 22.0F, listHeader,
                 AetherisPalette.rgba(AetherisPalette.ON_SURFACE, 0.94F * alpha), FontAlignment.LEFT, FontAlignment.CENTER);
 

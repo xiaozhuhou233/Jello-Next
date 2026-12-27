@@ -3,7 +3,6 @@ package io.github.sst.remake.mixin;
 import io.github.sst.remake.data.bus.State;
 import io.github.sst.remake.module.impl.movement.NoSlowDownModule;
 import io.github.sst.remake.module.impl.movement.SprintModule;
-import io.github.sst.remake.module.impl.world.ViaFixModule;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import io.github.sst.remake.event.impl.game.player.*;
 import io.github.sst.remake.storage.impl.RotationStorage;
@@ -13,13 +12,11 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.MovementType;
 import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
 import net.minecraft.util.Hand;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 @Mixin(ClientPlayerEntity.class)
@@ -90,19 +87,14 @@ public abstract class MixinClientPlayerEntity {
         }
     }
 
-    @Inject(method = "wouldCollideAt", at = @At("HEAD"), cancellable = true)
-    private void preventLegacyPartialBlockPush(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
-        if (ViaFixModule.shouldPreventPartialBlockPush((ClientPlayerEntity) (Object) this, pos)) {
-            cir.setReturnValue(false);
-        }
-    }
-
     @Unique private MotionEvent motion;
 
     @Inject(method = "sendMovementPackets", at = @At("HEAD"))
     private void injectMovement(CallbackInfo ci) {
         var p = (ClientPlayerEntity) (Object) this;
-        motion = new MotionEvent(p.getX(), p.getY(), p.getZ(), RotationStorage.yaw, RotationStorage.pitch, p.isOnGround());
+        float sendYaw = RotationStorage.active ? RotationStorage.yaw : p.getYaw();
+        float sendPitch = RotationStorage.active ? RotationStorage.pitch : p.getPitch();
+        motion = new MotionEvent(p.getX(), p.getY(), p.getZ(), sendYaw, sendPitch, p.isOnGround());
         motion.call();
     }
 

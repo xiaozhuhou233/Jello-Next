@@ -49,7 +49,6 @@ import io.github.sst.remake.module.impl.render.WaypointsModule;
 import io.github.sst.remake.module.impl.world.AutoFishModule;
 import io.github.sst.remake.module.impl.world.AutoMinerModule;
 import io.github.sst.remake.module.impl.world.TimerModule;
-import io.github.sst.remake.module.impl.world.ViaFixModule;
 import io.github.sst.remake.module.impl.world.WeatherModule;
 import io.github.sst.remake.setting.Setting;
 
@@ -121,7 +120,6 @@ public final class ModuleManager extends Manager {
         allModules.add(new WorldEffectModule());
         allModules.add(new WeatherModule());
         allModules.add(new TimerModule());
-        allModules.add(new ViaFixModule());
         allModules.add(new AntiBotModule());
         allModules.add(new AutoPotModule());
         allModules.add(new AimbotModule());
@@ -136,7 +134,6 @@ public final class ModuleManager extends Manager {
         toggleSoundSuppressDepth++;
         try {
             getModule(MonetModule.class).setEnabled(true);
-            getModule(ViaFixModule.class).setEnabled(true);
         }
         finally { toggleSoundSuppressDepth--; }
         super.init();
@@ -147,7 +144,7 @@ public final class ModuleManager extends Manager {
      * Add future Bypass gameplay modules here so they stay strictly isolated from HVH.
      */
     private void registerBypassModules() {
-        // Bypass-only modules will be registered here.
+        // Private Bypass gameplay modules are excluded from public releases.
     }
 
     public ClientPlayMode getActiveMode() {
@@ -199,7 +196,8 @@ public final class ModuleManager extends Manager {
 
         // Save the outgoing mode's profile before disabling its modules.
         if (changed && Client.INSTANCE.started && Client.INSTANCE.configManager != null
-                && Client.INSTANCE.configManager.currentProfile != null) {
+                && Client.INSTANCE.configManager.currentProfile != null
+                && Client.INSTANCE.configManager.currentProfile.mode == this.activeMode) {
             Client.INSTANCE.configManager.saveProfile(Client.INSTANCE.configManager.currentProfile, false);
         }
 
@@ -253,10 +251,23 @@ public final class ModuleManager extends Manager {
         return this.allModules.stream().filter(m -> m.name.equalsIgnoreCase(input)).findFirst().orElse(null);
     }
 
-    /** True while any scaffold/bridge module (legacy Scaffold or BlockFly) is enabled. */
+    /** True while any scaffold/bridge module (Scaffold, LegitScaffold, or BlockFly) is enabled. */
     public boolean isBridgeActive() {
         for (Module module : this.modules) {
-            if (module.enabled && (module.name.equalsIgnoreCase("Scaffold") || module.name.equalsIgnoreCase("BlockFly"))) {
+            if (module.enabled && (module.name.equalsIgnoreCase("Scaffold")
+                    || module.name.equalsIgnoreCase("LegitScaffold")
+                    || module.name.equalsIgnoreCase("BlockFly"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** True only while an active auto-bridging module (Scaffold or BlockFly) is enabled; passive LegitScaffold does not block inventory actions. */
+    public boolean isAutoBridgeActive() {
+        for (Module module : this.modules) {
+            if (module.enabled && (module.name.equalsIgnoreCase("Scaffold")
+                    || module.name.equalsIgnoreCase("BlockFly"))) {
                 return true;
             }
         }
@@ -264,6 +275,10 @@ public final class ModuleManager extends Manager {
     }
 
     public <V extends Module> V getModule(final Class<V> clazz) {
+        final Module active = this.modules.stream().filter(ob -> ob.getClass().equals(clazz)).findFirst().orElse(null);
+        if (active != null)
+            return clazz.cast(active);
+
         final Module obj = allModules.stream().filter(ob -> ob.getClass().equals(clazz)).findFirst().orElse(null);
 
         if (obj == null)
@@ -280,6 +295,7 @@ public final class ModuleManager extends Manager {
 
     public JsonObject getJson() {
         JsonObject profileObject = new JsonObject();
+        profileObject.addProperty("playMode", activeMode.name());
         JsonArray modsArray = new JsonArray();
 
         for (Module mod : modules) {
@@ -303,12 +319,25 @@ public final class ModuleManager extends Manager {
     }
 
     public void loadJson(JsonObject profileObject) {
-        if (!profileObject.has("mods")) {
+        if (profileObject == null || !profileObject.has("mods")) {
+            return;
+        }
+        // Strict non-interchangeability guard: refuse to load configs tagged for the other mode!
+        if (profileObject.has("playMode")
+                && !profileObject.get("playMode").getAsString().equalsIgnoreCase(activeMode.name())) {
+            Client.LOGGER.warn("Blocked cross-mode config load: profile tagged {}, active mode is {}",
+                    profileObject.get("playMode").getAsString(), activeMode.name());
             return;
         }
 
         toggleSoundSuppressDepth++;
         try {
+            // Reset currently enabled mode-specific modules so switching profiles within a mode is clean
+            for (Module mod : modules) {
+                if (mod.scope != ModuleScope.SHARED && mod.enabled) {
+                    mod.setEnabled(false);
+                }
+            }
             JsonArray modsArray = profileObject.getAsJsonArray("mods");
 
             for (JsonElement modElement : modsArray) {

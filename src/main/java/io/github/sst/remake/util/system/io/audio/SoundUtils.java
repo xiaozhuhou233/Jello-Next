@@ -24,13 +24,17 @@ public class SoundUtils {
                 InputStream audioStream = Resources.readInputStream("audio/" + url + fileType);
 
                 AdvancedPlayer player = new AdvancedPlayer(audioStream);
-                new Thread(() -> {
+                Thread t = new Thread(() -> {
                     try {
                         player.play();
                     } catch (JavaLayerException e) {
                         Client.LOGGER.error("Error playing audio file: {}", url, e);
+                    } finally {
+                        try { player.close(); } catch (Throwable ignored) {}
                     }
-                }).start();
+                }, "Jello-SFX-" + url);
+                t.setDaemon(true);
+                t.start();
             } catch (JavaLayerException e) {
                 Client.LOGGER.error("Unsupported audio file: {}", url, e);
             }

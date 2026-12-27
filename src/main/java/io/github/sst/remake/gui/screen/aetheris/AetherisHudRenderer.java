@@ -339,8 +339,9 @@ public final class AetherisHudRenderer implements IMinecraft {
         }
         String n = mod.name.toLowerCase(Locale.ROOT);
         boolean curated = switch (n) {
-            case "killaura", "velocity", "criticals", "targetstrafe", "aimbot", "fastbow", "autopot",
-                 "speed", "fly", "blockfly", "scaffold", "noslow", "noslowdown", "keepsprint", "safewalk",
+            case "killaura", "aura", "velocity", "criticals", "targetstrafe", "aimbot", "aimassist", "autoclicker",
+                 "autorod", "fastbow", "autopot", "backtrack", "lagrange", "fakelag",
+                 "speed", "fly", "blockfly", "scaffold", "legitscaffold", "fastplace", "noslow", "noslowdown", "keepsprint", "safewalk",
                  "invmanager", "cheststealer", "autoarmor",
                  "antivoid", "nofall", "timer" -> true;
             default -> false;
@@ -527,8 +528,9 @@ public final class AetherisHudRenderer implements IMinecraft {
         }
     }
 
-    /** Crisp Material Symbols format_list_bulleted vector icon (3 bullet dots + 3 horizontal lines). */
+    /** Official Google Fonts Material Symbols format_list_bulleted icon (with crisp vector fallback). */
     private static void drawBulletedListIcon(float x, float midY, int color) {
+        if (AetherisMaterialIcons.draw("hotkeys", x + 6.5F, midY, 15.0F, color)) return;
         float[] rowOffsets = {-3.6F, 0.0F, 3.6F};
         for (float dy : rowOffsets) {
             float ry = midY + dy;
@@ -542,13 +544,15 @@ public final class AetherisHudRenderer implements IMinecraft {
     // -------------------------------------------------------------------------
     private static final class EffectRow {
         final String name;
+        final String effectKey;
         final String timer;
         final int durationTicks;
         final float ratio;
         final int tintRgb;
 
-        EffectRow(String name, String timer, int durationTicks, float ratio, int tintRgb) {
+        EffectRow(String name, String effectKey, String timer, int durationTicks, float ratio, int tintRgb) {
             this.name = name;
+            this.effectKey = effectKey;
             this.timer = timer;
             this.durationTicks = durationTicks;
             this.ratio = ratio;
@@ -561,6 +565,8 @@ public final class AetherisHudRenderer implements IMinecraft {
         if (client.player != null) {
             for (StatusEffectInstance inst : client.player.getStatusEffects()) {
                 String baseName = inst.getEffectType().value().getName().getString();
+                net.minecraft.util.Identifier effId = Registries.STATUS_EFFECT.getId(inst.getEffectType().value());
+                String effKey = effId != null ? effId.getPath() : baseName;
                 int amp = inst.getAmplifier();
                 String name = amp > 0 ? (baseName + " " + toRoman(amp + 1)) : baseName;
                 int dur = inst.isInfinite() ? 12000 : Math.max(0, inst.getDuration());
@@ -572,17 +578,17 @@ public final class AetherisHudRenderer implements IMinecraft {
                 int rawColor = inst.getEffectType().value().getColor() & 0x00FFFFFF;
                 // Soft Morandi blend (55% active palette + 45% effect hue) so potion tones stay harmonious
                 int morandiTint = AetherisPalette.lerpRgba(AetherisPalette.primary(), rawColor, 0.45F, 1.0F) & 0x00FFFFFF;
-                rows.add(new EffectRow(name, timer, dur, ratio, morandiTint));
+                rows.add(new EffectRow(name, effKey, timer, dur, ratio, morandiTint));
                 if (rows.size() >= 6) break;
             }
         }
         if (rows.isEmpty()) {
             if (!previewMode) return;
-            rows.add(new EffectRow("Speed II", "01:42", 2040, 0.78F,
+            rows.add(new EffectRow("Speed II", "speed", "01:42", 2040, 0.78F,
                     AetherisPalette.lerpRgba(AetherisPalette.primary(), 0x7CAFC6, 0.45F, 1.0F) & 0x00FFFFFF));
-            rows.add(new EffectRow("Strength", "00:54", 1080, 0.56F,
+            rows.add(new EffectRow("Strength", "strength", "00:54", 1080, 0.56F,
                     AetherisPalette.lerpRgba(AetherisPalette.primary(), 0xC88A92, 0.45F, 1.0F) & 0x00FFFFFF));
-            rows.add(new EffectRow("Regen", "00:18", 360, 0.28F,
+            rows.add(new EffectRow("Regen", "regeneration", "00:18", 360, 0.28F,
                     AetherisPalette.lerpRgba(AetherisPalette.primary(), 0xC99FB8, 0.45F, 1.0F) & 0x00FFFFFF));
         }
 
@@ -612,10 +618,13 @@ public final class AetherisHudRenderer implements IMinecraft {
                 0, 0.0F,
                 0.0F, 0.36F * ease, true);
 
-        // Subtle Bocchi-infused micro-header
+        // Micro-header with Google Fonts Material Symbols potion flask icon
         float headMidY = y + padY + headerH * 0.5F - 1.0F;
-        CharacterStandeeManager.Character ch = CharacterStandeeManager.INSTANCE.resolveActiveCharacter();
-        BocchiVectorIcons.drawCharacterEmblem(x + padX + 6.5F, headMidY, 13.0F, ch, 0.92F * ease);
+        if (!AetherisMaterialIcons.draw("potion_default", x + padX + 6.5F, headMidY, 13.5F,
+                AetherisPalette.rgba(AetherisPalette.primary(), 0.94F * ease))) {
+            CharacterStandeeManager.Character ch = CharacterStandeeManager.INSTANCE.resolveActiveCharacter();
+            BocchiVectorIcons.drawCharacterEmblem(x + padX + 6.5F, headMidY, 13.0F, ch, 0.92F * ease);
+        }
         RenderUtils.drawString(AetherisPalette.labelSm(), x + padX + 18.0F, headMidY, "Effects",
                 AetherisPalette.rgba(AetherisPalette.ON_SURFACE, 0.90F * ease),
                 FontAlignment.LEFT, FontAlignment.CENTER);
@@ -639,7 +648,7 @@ public final class AetherisHudRenderer implements IMinecraft {
                         AetherisPalette.rgba(AetherisPalette.OUTLINE_VARIANT, 0.14F * ease));
             }
 
-            // Rounded smoked-glass potion tile
+            // Rounded smoked-glass potion tile with per-effect Google Fonts Material Symbols icon
             float tileSize = 20.0F;
             float tileX = x + padX;
             float tileY = ry + (rowH - tileSize) * 0.5F;
@@ -647,7 +656,11 @@ public final class AetherisHudRenderer implements IMinecraft {
                     AetherisPalette.rgba(AetherisPalette.surfaceLowest(), 0.74F * ease));
             RenderUtils.drawSmoothRoundedRect(tileX, tileY, tileSize, tileSize, 6.0F,
                     AetherisPalette.rgba(row.tintRgb, 0.18F * ease));
-            drawPotionFlaskIcon(tileX + 2.5F, tileY + 2.5F, row.tintRgb, ease * lowPulse);
+            if (!AetherisMaterialIcons.draw(AetherisMaterialIcons.effectIcon(row.effectKey),
+                    tileX + tileSize * 0.5F, tileY + tileSize * 0.5F, 14.5F,
+                    AetherisPalette.rgba(row.tintRgb, 0.96F * ease * lowPulse))) {
+                drawPotionFlaskIcon(tileX + 2.5F, tileY + 2.5F, row.tintRgb, ease * lowPulse);
+            }
 
             float textLeft = tileX + tileSize + 8.0F;
             float barRight = x + maxW - padX;
@@ -734,11 +747,14 @@ public final class AetherisHudRenderer implements IMinecraft {
                 0, 0.0F,
                 0.0F, 0.36F * ease, true);
 
-        // Micro-header with Armor title & overall average durability %
+        // Micro-header with Google Fonts Material Symbols shield icon & overall average durability %
         float headMidY = y + padY + headerH * 0.5F - 1.0F;
         int avgPct = Math.round((sumRatio / visibleIndices.size()) * 100.0F);
-        BocchiVectorIcons.drawGuitarPickThumb(x + padX + 5.5F, headMidY, 5.2F, 8.0F,
-                AetherisPalette.sliderRing(), AetherisPalette.ON_SURFACE, ease);
+        if (!AetherisMaterialIcons.draw("armor_header", x + padX + 6.0F, headMidY, 13.5F,
+                AetherisPalette.rgba(AetherisPalette.primary(), 0.94F * ease))) {
+            BocchiVectorIcons.drawGuitarPickThumb(x + padX + 5.5F, headMidY, 5.2F, 8.0F,
+                    AetherisPalette.sliderRing(), AetherisPalette.ON_SURFACE, ease);
+        }
         RenderUtils.drawString(AetherisPalette.labelSm(), x + padX + 15.0F, headMidY, "Armor",
                 AetherisPalette.rgba(AetherisPalette.ON_SURFACE, 0.90F * ease),
                 FontAlignment.LEFT, FontAlignment.CENTER);
@@ -764,7 +780,7 @@ public final class AetherisHudRenderer implements IMinecraft {
             int iconRgb = low ? AetherisPalette.STATUS_CAUTION
                     : (mid ? AetherisPalette.primaryContainer() : pieceTints[piece]);
 
-            // Smoked glass slot tile for each armor piece
+            // Smoked glass slot tile with Google Fonts Material Symbols armor icon
             float tileSize = 20.0F;
             float tileX = x + padX;
             float tileY = ry + (rowH - tileSize) * 0.5F;
@@ -772,7 +788,11 @@ public final class AetherisHudRenderer implements IMinecraft {
                     AetherisPalette.rgba(AetherisPalette.surfaceLowest(), 0.74F * ease));
             RenderUtils.drawSmoothRoundedRect(tileX, tileY, tileSize, tileSize, 6.0F,
                     AetherisPalette.rgba(iconRgb, 0.16F * ease));
-            drawArmorPieceIcon(tileX + 2.5F, tileY + 2.5F, piece, iconRgb, ease);
+            if (!AetherisMaterialIcons.draw(AetherisMaterialIcons.armorSlotIcon(piece),
+                    tileX + tileSize * 0.5F, tileY + tileSize * 0.5F, 14.5F,
+                    AetherisPalette.rgba(iconRgb, 0.96F * ease))) {
+                drawArmorPieceIcon(tileX + 2.5F, tileY + 2.5F, piece, iconRgb, ease);
+            }
 
             float barX = tileX + tileSize + 8.0F;
             float barW = 52.0F;
@@ -1031,6 +1051,9 @@ public final class AetherisHudRenderer implements IMinecraft {
 
     private static void drawCategoryMiniIcon(float cx, float cy, Category category, int color) {
         if (category == null) category = Category.MISC;
+        if (AetherisMaterialIcons.draw(AetherisMaterialIcons.categoryIcon(category), cx, cy, 14.0F, color)) {
+            return;
+        }
         switch (category) {
             case COMBAT -> {
                 // Crosshair target
@@ -1142,6 +1165,14 @@ public final class AetherisHudRenderer implements IMinecraft {
 
     private void drawToastIcon(float x, float midY, ToastVariant variant, int color) {
         float cx = x + 6.5F;
+        String iconName = switch (variant) {
+            case ENABLED -> "toast_enabled";
+            case DISABLED -> "toast_disabled";
+            default -> "toast_info";
+        };
+        if (AetherisMaterialIcons.draw(iconName, cx, midY, 14.5F, color)) {
+            return;
+        }
         switch (variant) {
             case ENABLED -> {
                 AetherisPalette.drawCircleOutline(cx, midY, 6.2F, 1.25F, color);

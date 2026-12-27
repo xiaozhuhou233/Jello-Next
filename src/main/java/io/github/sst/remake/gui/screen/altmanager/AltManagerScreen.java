@@ -20,7 +20,7 @@ import io.github.sst.remake.util.render.RenderUtils;
 import io.github.sst.remake.util.render.font.FontUtils;
 import io.github.sst.remake.util.render.image.Resources;
 import io.github.sst.remake.util.system.io.audio.SoundUtils;
-import net.minecraft.client.gui.screen.TitleScreen;
+import io.github.sst.remake.gui.screen.holder.JelloMainMenuHolder;
 import net.minecraft.client.option.ServerList;
 import org.lwjgl.glfw.GLFW;
 
@@ -395,7 +395,7 @@ public class AltManagerScreen extends Screen implements IMinecraft {
     @Override
     public void keyPressed(int keyCode) {
         super.keyPressed(keyCode);
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) client.setScreen(new TitleScreen());
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) client.setScreen(new JelloMainMenuHolder());
     }
 
     @Override

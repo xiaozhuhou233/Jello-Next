@@ -113,6 +113,16 @@ public final class ClientSmoke implements ClientModInitializer {
     private static boolean weatherInitialRaining;
     private static long weatherInitialTime;
     private static int smokeFrames;
+    private static long recDemoStartMs;
+    private static int recDemoSoundStep;
+    private static long perfBenchStartNs;
+    private static int perfBenchFrames;
+    private static float perfFpsVanilla;
+    private static float perfFpsHudOnly;
+    private static float perfFpsWorldFx;
+    private static float perfFpsRecording;
+    private static int perfSavedMaxFps;
+    private static boolean perfSavedVsync;
     private static int smoothPerspFrame;
     private static int targetSideCardY;
     private static float savedTargetOffscreenYaw;
@@ -866,6 +876,17 @@ public final class ClientSmoke implements ClientModInitializer {
             if (bgMgr.allPresets().size() < 4) {
                 throw new AssertionError("Expected at least 4 bundled Jello Next background presets");
             }
+            // Verify vanilla TitleScreen is 100% replaced by JelloMainMenuHolder (never overlaid on TitleScreen!)
+            mc.setScreen(new net.minecraft.client.gui.screen.TitleScreen());
+            if (!(mc.currentScreen instanceof io.github.sst.remake.gui.screen.holder.JelloMainMenuHolder)) {
+                throw new AssertionError("Vanilla TitleScreen was not replaced by JelloMainMenuHolder: " + mc.currentScreen);
+            }
+            mc.setScreen(null);
+            if (!(mc.currentScreen instanceof io.github.sst.remake.gui.screen.holder.JelloMainMenuHolder)) {
+                throw new AssertionError("setScreen(null) with world==null fell back to vanilla TitleScreen: " + mc.currentScreen);
+            }
+            Client.LOGGER.info("Verified full TitleScreen replacement via JelloMainMenuHolder (TitleScreen & null->JelloMainMenuHolder)");
+
             bgMgr.selectPreset("preset:bocchi_pink");
             var nextMenu = new io.github.sst.remake.gui.screen.aetheris.AetherisMainMenuScreen();
             nextMenu.setForcedHoverSide(-1);
@@ -1463,8 +1484,8 @@ public final class ClientSmoke implements ClientModInitializer {
                 if (bossHits.stream().noneMatch(m -> m == themeModRef)) {
                     throw new AssertionError("ClickGUI feature search for 'BossBar' failed to match Theme!");
                 }
-                if (themeModRef != null && agui.isGroupCollapsedForTest(themeModRef, "Scoreboard & Chat")) {
-                    throw new AssertionError("ClickGUI search for 'BossBar' did not auto-expand Theme's 'Scoreboard & Chat' group!");
+                if (themeModRef != null && agui.isGroupCollapsedForTest(themeModRef, "HUD & Island")) {
+                    throw new AssertionError("ClickGUI search for 'BossBar' did not auto-expand Theme's 'HUD & Island' group!");
                 }
                 Client.LOGGER.info("Verified ClickGUI feature search ('Line Glyphs'->WorldEffect, 'Ribbon'->KillAura, 'BossBar'->Theme + auto-expand)");
                 // Capture a live screenshot of ClickGUI feature search highlighting matched settings!
@@ -1489,11 +1510,21 @@ public final class ClientSmoke implements ClientModInitializer {
                 throw new AssertionError("Theme missing 5 Fluid Styles or customizable Smoke Highlight controls!");
             }
             if (Client.INSTANCE.screenProcessor.currentScreen instanceof io.github.sst.remake.gui.screen.aetheris.AetherisClickGuiScreen agui) {
-                agui.setSearchQueryForTest("");
+                // Verify ClickGUI persists last search query AND scroll offset across close & reopen!
+                agui.setSearchQueryForTest("Fluid Style");
+                agui.setScrollYForTest(42.0F);
                 agui.requestClose();
                 if (!agui.isClosing()) {
                     throw new AssertionError("AetherisClickGuiScreen did not enter close animation");
                 }
+                var reopenedGui = new io.github.sst.remake.gui.screen.aetheris.AetherisClickGuiScreen();
+                if (!"Fluid Style".equals(reopenedGui.getSearchQueryForTest())
+                        || Math.abs(reopenedGui.getScrollYForTest() - 42.0F) > 0.5F) {
+                    throw new AssertionError("ClickGUI did not persist search state across reopen: query='"
+                            + reopenedGui.getSearchQueryForTest() + "' scroll=" + reopenedGui.getScrollYForTest());
+                }
+                reopenedGui.setSearchQueryForTest("");
+                Client.LOGGER.info("Verified ClickGUI persists last search query & scroll offset across close/reopen");
             }
             // Verify Molang trig functions operate in DEGREES (prevents 57.3x wing flap twitching)
             var mCtx = new io.github.sst.remake.util.cosmetics.Molang.Context();
@@ -2071,7 +2102,426 @@ public final class ClientSmoke implements ClientModInitializer {
                 throw new AssertionError("Smooth perspective did not settle back to 1st person cleanly: factor=" + endF + " handRetract=" + endHandR);
             }
             Client.LOGGER.info("Verified always-on Smooth 3rd-Person Perspective with frame-synced hand retract/raise (no module, 16 frames captured)");
+
+            // Stage 38..40: Real comparative FPS benchmark (Jello Next HUD -> +WorldEffect -> +Live 1080p 180fps Recording)
+            for (var wMode : io.github.sst.remake.record.BlurMath.Weighting.values()) {
+                double[] ws = io.github.sst.remake.record.BlurMath.computeWeights(wMode, 6, 1.0);
+                double sum = 0.0;
+                for (double v : ws) sum += v;
+                if (Math.abs(sum - 1.0) > 1.0E-5) {
+                    throw new AssertionError("BlurMath weights did not normalize for " + wMode + ": sum=" + sum);
+                }
+            }
+            if (io.github.sst.remake.record.BlurMath.computeBlendFrames(180.0, 60.0, 1.0) != 3) {
+                throw new AssertionError("BlurMath blend frame calculation mismatch");
+            }
+            if (!io.github.sst.remake.record.FfmpegLocator.isAvailable()) {
+                throw new AssertionError("FfmpegLocator failed to discover FFmpeg binary");
+            }
+            perfSavedMaxFps = mc.options.getMaxFps().getValue();
+            perfSavedVsync = mc.options.getEnableVsync().getValue();
+            mc.options.getEnableVsync().setValue(false);
+            mc.options.getMaxFps().setValue(260);
+            io.github.sst.remake.module.impl.gui.VisualThemeModule.applyTheme(
+                    io.github.sst.remake.util.client.ClientVisualTheme.AETHERIS, false);
+            var weBench = Client.INSTANCE.moduleManager.getModule(io.github.sst.remake.module.impl.render.WorldEffectModule.class);
+            if (weBench != null) weBench.setEnabled(false);
+            // Stage 37: Measure pure Vanilla 1.21.11 FPS baseline (Jello rendering completely bypassed)
+            io.github.sst.remake.util.porting.CoreRenderer.benchSkipJelloRender = true;
+            perfBenchStartNs = System.nanoTime();
+            perfBenchFrames = 0;
+            mvpStage = 37;
+            mvpNextMs = now + 950;
+            return;
+        }
+        if (mvpStage == 37) {
+            perfBenchFrames++;
+            if (now < mvpNextMs) return;
+            double secV = Math.max(0.1, (System.nanoTime() - perfBenchStartNs) / 1_000_000_000.0);
+            perfFpsVanilla = (float) (perfBenchFrames / secV);
+            io.github.sst.remake.util.porting.CoreRenderer.benchSkipJelloRender = false;
+
+            perfBenchStartNs = System.nanoTime();
+            perfBenchFrames = 0;
+            mvpStage = 38;
+            mvpNextMs = now + 950;
+            return;
+        }
+        if (mvpStage == 38) {
+            perfBenchFrames++;
+            if (now < mvpNextMs) return;
+            double sec = Math.max(0.1, (System.nanoTime() - perfBenchStartNs) / 1_000_000_000.0);
+            perfFpsHudOnly = (float) (perfBenchFrames / sec);
+
+            // Stage 39: Enable WorldEffect (FogBlur + Haze + LineGlyphs) alongside full Jello Next HUD
+            var weBench = Client.INSTANCE.moduleManager.getModule(io.github.sst.remake.module.impl.render.WorldEffectModule.class);
+            if (weBench != null) {
+                weBench.fogBlur.setValue(true);
+                weBench.hazeFilter.setValue(true);
+                weBench.lineGlyphs.setValue(true);
+                weBench.setEnabled(true);
+            }
+            perfBenchStartNs = System.nanoTime();
+            perfBenchFrames = 0;
+            mvpStage = 39;
+            mvpNextMs = now + 950;
+            return;
+        }
+        if (mvpStage == 39) {
+            perfBenchFrames++;
+            if (now < mvpNextMs) return;
+            double sec = Math.max(0.1, (System.nanoTime() - perfBenchStartNs) / 1_000_000_000.0);
+            perfFpsWorldFx = (float) (perfBenchFrames / sec);
+
+            var weBench = Client.INSTANCE.moduleManager.getModule(io.github.sst.remake.module.impl.render.WorldEffectModule.class);
+            if (weBench != null) {
+                weBench.fogBlur.setValue(false);
+                weBench.hazeFilter.setValue(false);
+                weBench.setEnabled(false);
+            }
+
+            // Stage 40: Live 1080p 60 FPS Recording benchmark (new rock-solid default!) + game-only audio demo
+            var recMgr = io.github.sst.remake.record.ClientRecorderManager.INSTANCE;
+            recMgr.settings.captureResolution = io.github.sst.remake.record.RecordSettings.ResolutionPreset.P1080;
+            recMgr.settings.captureFps = 60;
+            recMgr.settings.captureQuality = 1;
+            recMgr.settings.recordGameAudio = true;
+            if (!recMgr.startRecording()) {
+                throw new AssertionError("ClientRecorderManager.startRecording() returned false");
+            }
+            recDemoStartMs = now;
+            recDemoSoundStep = 0;
+            perfBenchStartNs = System.nanoTime();
+            perfBenchFrames = 0;
+            mvpStage = 40;
+            mvpNextMs = now + 3200;
+            return;
+        }
+        if (mvpStage == 40) {
+            perfBenchFrames++;
+            long elapsed = now - recDemoStartMs;
+            if (mc.player != null) {
+                // Smooth cinematic 360° pan + vertical wave + sword swing + authentic Minecraft game SFX
+                mc.player.setYaw(mc.player.getYaw() + 2.8F);
+                mc.player.setPitch((float) (-6.0 + Math.sin(elapsed / 420.0) * 14.0));
+                if (recDemoSoundStep == 0 && elapsed >= 150) {
+                    recDemoSoundStep = 1;
+                    mc.player.swingHand(net.minecraft.util.Hand.MAIN_HAND);
+                    mc.player.playSound(net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 0.9F, 1.0F);
+                } else if (recDemoSoundStep == 1 && elapsed >= 750) {
+                    recDemoSoundStep = 2;
+                    mc.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 1.0F, 1.15F);
+                } else if (recDemoSoundStep == 2 && elapsed >= 1450) {
+                    recDemoSoundStep = 3;
+                    mc.player.swingHand(net.minecraft.util.Hand.MAIN_HAND);
+                    mc.player.playSound(net.minecraft.sound.SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.9F, 1.05F);
+                    mc.player.playSound(net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, 0.85F, 1.0F);
+                } else if (recDemoSoundStep == 3 && elapsed >= 2250) {
+                    recDemoSoundStep = 4;
+                    mc.player.playSound(net.minecraft.sound.SoundEvents.ENTITY_FIREWORK_ROCKET_BLAST, 0.95F, 1.0F);
+                }
+            }
+            if (now < mvpNextMs) return;
+
+            double recSec = Math.max(0.1, (System.nanoTime() - perfBenchStartNs) / 1_000_000_000.0);
+            perfFpsRecording = (float) (perfBenchFrames / recSec);
+            var recMgr = io.github.sst.remake.record.ClientRecorderManager.INSTANCE;
+            float captureRenderUs = recMgr.getAvgCaptureRenderUs();
+            boolean persistentPbo = recMgr.isUsingPersistentPbo();
+            recMgr.stopRecordingSync();
+            mc.options.getMaxFps().setValue(perfSavedMaxFps);
+            mc.options.getEnableVsync().setValue(perfSavedVsync);
+            Client.LOGGER.info("PERF BENCHMARK (RTX 4070): Pure_Vanilla_1.21.11={} FPS | JelloNext_HUD={} FPS (renderFrame={} us, worldOverlay={} us) | +WorldEffect(Fog+Haze+Glyphs)={} FPS | +Live_1080p_60fps_Recording={} FPS (renderThreadCapture={} us, persistentPbo={})",
+                    Math.round(perfFpsVanilla), Math.round(perfFpsHudOnly),
+                    String.format(java.util.Locale.US, "%.1f", io.github.sst.remake.util.porting.CoreRenderer.getAvgRenderFrameUs()),
+                    String.format(java.util.Locale.US, "%.1f", io.github.sst.remake.util.porting.CoreRenderer.getAvgWorldOverlayUs()),
+                    Math.round(perfFpsWorldFx), Math.round(perfFpsRecording),
+                    String.format(java.util.Locale.US, "%.1f", captureRenderUs), persistentPbo);
+            long audioNonZero = io.github.sst.remake.record.GameAudioCapture.INSTANCE.getNonZeroSampleCount();
+            if (audioNonZero < 2000L) {
+                throw new AssertionError("Game-only audio mixer captured insufficient audio samples: nonZero=" + audioNonZero);
+            }
+            var rawClip = recMgr.getSelectedClip();
+            if (rawClip == null || !rawClip.videoFile.isFile() || rawClip.videoFile.length() < 1024L) {
+                throw new AssertionError("Live GPU PBO recording did not produce a valid raw MP4 file");
+            }
+            // Verify captured thumbnail is NOT solid black/green (guards against PBO/pack alignment bugs!)
+            if (rawClip.thumbFile != null && rawClip.thumbFile.isFile()) {
+                try {
+                    java.awt.image.BufferedImage tImg = javax.imageio.ImageIO.read(rawClip.thumbFile);
+                    if (tImg != null) {
+                        int minLuma = 255, maxLuma = 0;
+                        for (int ty = 0; ty < tImg.getHeight(); ty += 8) {
+                            for (int tx = 0; tx < tImg.getWidth(); tx += 8) {
+                                int rgb = tImg.getRGB(tx, ty);
+                                int l = (((rgb >> 16) & 0xFF) * 3 + ((rgb >> 8) & 0xFF) * 6 + (rgb & 0xFF)) / 10;
+                                if (l < minLuma) minLuma = l;
+                                if (l > maxLuma) maxLuma = l;
+                            }
+                        }
+                        if (maxLuma - minLuma < 25) {
+                            throw new AssertionError("Recorded thumbnail has near-zero contrast (minLuma=" + minLuma + " maxLuma=" + maxLuma + ") — PBO readback failed!");
+                        }
+                    }
+                } catch (java.io.IOException e) {
+                    throw new AssertionError("Failed reading recorded thumbnail", e);
+                }
+            }
+
+            // Verify all 3 blur.exe v2.42 presets (Vegas 60, Low FPS 31, High FPS 31) and their filter graphs!
+            io.github.sst.remake.record.RecordSettings probeSet = new io.github.sst.remake.record.RecordSettings();
+            probeSet.applyBlurPreset(io.github.sst.remake.record.RecordSettings.BlurPreset.VEGAS_60);
+            String gVegas = io.github.sst.remake.record.BlurMath.buildFilterComplex(probeSet, 60.0, 1920, 1080);
+            if (Math.abs(probeSet.blurAmount - 1.15F) > 0.001F || probeSet.exportOutputFps != 60
+                    || probeSet.blurWeighting != io.github.sst.remake.record.BlurMath.Weighting.VEGAS
+                    || !probeSet.exportPreferHevc || !gVegas.contains("fps=60") || !gVegas.contains("tmix=")) {
+                throw new AssertionError("Vegas 60 preset mismatch: " + gVegas);
+            }
+            probeSet.applyBlurPreset(io.github.sst.remake.record.RecordSettings.BlurPreset.LOW_FPS_31);
+            String gLow = io.github.sst.remake.record.BlurMath.buildFilterComplex(probeSet, 60.0, 1920, 1080);
+            if (Math.abs(probeSet.blurAmount - 1.70F) > 0.001F || probeSet.exportOutputFps != 31
+                    || probeSet.blurWeighting != io.github.sst.remake.record.BlurMath.Weighting.GAUSSIAN_SYM
+                    || !gLow.contains("fps=31") || !gLow.contains("tmix=") || gLow.contains("framerate=fps=")) {
+                throw new AssertionError("Low FPS 31 preset mismatch (should use analytical tmix without slow CPU framerate expansion): " + gLow);
+            }
+            probeSet.applyBlurPreset(io.github.sst.remake.record.RecordSettings.BlurPreset.HIGH_FPS_31);
+            String gHigh = io.github.sst.remake.record.BlurMath.buildFilterComplex(probeSet, 180.0, 1920, 1080);
+            if (Math.abs(probeSet.blurAmount - 1.50F) > 0.001F || probeSet.exportOutputFps != 31
+                    || probeSet.blurWeighting != io.github.sst.remake.record.BlurMath.Weighting.GAUSSIAN_SYM
+                    || !gHigh.contains("fps=31") || !gHigh.contains("tmix=frames=9")) {
+                throw new AssertionError("High FPS 31 preset mismatch: " + gHigh);
+            }
+            // Verify Dynamic Island dual animation modes (Bounce vs 3D Flip)
+            var themeMod = io.github.sst.remake.module.impl.gui.VisualThemeModule.instance();
+            if (themeMod == null || themeMod.islandAnim == null) {
+                throw new AssertionError("VisualThemeModule.islandAnim setting missing");
+            }
+            themeMod.islandAnim.setValue("Bounce");
+            if (io.github.sst.remake.module.impl.gui.VisualThemeModule.isIslandFlipAnim()) {
+                throw new AssertionError("Island Anim Bounce mode reported Flip!");
+            }
+            float[] bounceImpact = io.github.sst.remake.gui.screen.aetheris.AetherisDynamicIsland.evaluateDropBounceSample(0.70F);
+            if (bounceImpact[1] <= 0.5F || Math.abs(bounceImpact[4]) > 0.01F) {
+                throw new AssertionError("Bounce mode did not produce calm level downward impact dip: liftY=" + bounceImpact[1] + " roll=" + bounceImpact[4]);
+            }
+            themeMod.islandAnim.setValue("Flip");
+            if (!io.github.sst.remake.module.impl.gui.VisualThemeModule.isIslandFlipAnim()) {
+                throw new AssertionError("Island Anim Flip mode did not activate!");
+            }
+            float[] flipPre = io.github.sst.remake.gui.screen.aetheris.AetherisDynamicIsland.evaluateFlipModeSample(0.48F);
+            float[] flipPost = io.github.sst.remake.gui.screen.aetheris.AetherisDynamicIsland.evaluateFlipModeSample(0.52F);
+            if (flipPre[0] < 70.0F || flipPre[1] > 0.35F || flipPost[0] > -55.0F) {
+                throw new AssertionError("Flip mode 3D coin-flip sample invalid: preYaw=" + flipPre[0] + " preScaleX=" + flipPre[1] + " postYaw=" + flipPost[0]);
+            }
+            themeMod.islandAnim.setValue("Bounce");
+
+            // Verify switchable Icon Packs (Google Material vs Moon MTSDF) + Moon CustomMinecraft space ratio!
+            if (themeMod.iconPack == null) {
+                throw new AssertionError("VisualThemeModule.iconPack setting missing");
+            }
+            themeMod.iconPack.setValue("Google");
+            if (!"material".equals(io.github.sst.remake.module.impl.gui.VisualThemeModule.activeIconPackFolder())
+                    || io.github.sst.remake.gui.screen.aetheris.AetherisMaterialIcons.get("combat") == null) {
+                throw new AssertionError("Google icon pack failed to load");
+            }
+            themeMod.iconPack.setValue("Moon");
+            if (!"moon".equals(io.github.sst.remake.module.impl.gui.VisualThemeModule.activeIconPackFolder())
+                    || io.github.sst.remake.gui.screen.aetheris.AetherisMaterialIcons.get("combat") == null
+                    || io.github.sst.remake.gui.screen.aetheris.AetherisMaterialIcons.get("potion_default") == null) {
+                throw new AssertionError("Moon icon pack failed to load");
+            }
+            float moonSpaceW = io.github.sst.remake.gui.screen.aetheris.AetherisCustomHudExtras.measureMoonAscii(
+                    io.github.sst.remake.gui.screen.aetheris.AetherisPalette.chatBody(), " ", 12.0F);
+            if (Math.abs(moonSpaceW - 12.0F * 0.26491477F) > 0.01F) {
+                throw new AssertionError("Moon CustomMinecraft space width mismatch: " + moonSpaceW);
+            }
+            Client.LOGGER.info("Verified switchable Icon Packs [Google | Moon] & Moon CustomMinecraft spacing (spaceW={}px)",
+                    String.format(java.util.Locale.US, "%.3f", moonSpaceW));
+
+            // Verify GPU hardware acceleration backends (NVDEC CUDA + NVENC H.264/HEVC/AV1)
+            var hwDec = io.github.sst.remake.record.FfmpegLocator.getHwDecodeBackend();
+            var availEncs = io.github.sst.remake.record.FfmpegLocator.getAvailableEncoders();
+            String gCudaScale = io.github.sst.remake.record.BlurMath.buildFilterComplex(probeSet, 180.0, 2560, 1440, true);
+            probeSet.exportResolution = io.github.sst.remake.record.RecordSettings.ResolutionPreset.P1080;
+            String gCudaScale2kTo1080 = io.github.sst.remake.record.BlurMath.buildFilterComplex(probeSet, 180.0, 2560, 1440, true);
+            if (!gCudaScale2kTo1080.contains("scale_cuda=1920:1080") || !gCudaScale2kTo1080.contains("hwdownload")) {
+                throw new AssertionError("CUDA GPU scaling filter missing: " + gCudaScale2kTo1080);
+            }
+            Client.LOGGER.info("Verified Dynamic Island [Bounce | Flip] modes & GPU Hardware Acceleration (decode={}, encoders={})",
+                    hwDec.label, availEncs);
+            Client.LOGGER.info("Verified 3 blur.exe v2.42 presets: Vegas60 | LowFPS31 | HighFPS31");
+
+            // Render recorded clip using High FPS 31 preset + GPU Decode + fast half-res Glow + stacked filters
+            recMgr.settings.gpuDecode = true;
+            recMgr.settings.applyBlurPreset(io.github.sst.remake.record.RecordSettings.BlurPreset.HIGH_FPS_31);
+            recMgr.settings.exportResolution = io.github.sst.remake.record.RecordSettings.ResolutionPreset.P1080;
+            recMgr.settings.colorPreset = io.github.sst.remake.record.RecordSettings.ColorGradePreset.ANIME_VIBRANT;
+            recMgr.settings.glowEnabled = true;
+            recMgr.settings.casSharpen = true;
+            recMgr.settings.vignette = true;
+            recMgr.settings.filmGrain = false;
+            if (!recMgr.startRender(rawClip)) {
+                throw new AssertionError("Failed to start blur.exe + stackable filter render job");
+            }
+            if (!recMgr.waitForRenderCompletion(30_000L)) {
+                throw new AssertionError("Blur render job timed out");
+            }
+            var renderedClip = recMgr.getLastRenderedClip();
+            if (renderedClip == null || !renderedClip.videoFile.isFile() || renderedClip.videoFile.length() < 1024L) {
+                throw new AssertionError("Blur + Filters render did not produce a valid MP4 output");
+            }
+
+            // Export finished showcase demo clip to both build/mvp-smoke and run/jello-remake/recordings/renders/
+            try {
+                java.nio.file.Path smokeDemo = mc.runDirectory.toPath().resolve("JelloNext_Demo_1080p60_Blur_GameAudio.mp4");
+                java.nio.file.Files.copy(renderedClip.videoFile.toPath(), smokeDemo, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+
+                java.nio.file.Path runRenders = mc.runDirectory.toPath().toAbsolutePath().normalize()
+                        .resolve("../../run/jello-remake/recordings/renders").normalize();
+                java.nio.file.Files.createDirectories(runRenders);
+                java.nio.file.Files.copy(renderedClip.videoFile.toPath(),
+                        runRenders.resolve("JelloNext_Demo_1080p60_Blur_GameAudio.mp4"),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                if (renderedClip.thumbFile != null && renderedClip.thumbFile.isFile()) {
+                    java.nio.file.Path runThumbs = runRenders.getParent().resolve(".thumbs");
+                    java.nio.file.Files.createDirectories(runThumbs);
+                    java.nio.file.Files.copy(renderedClip.thumbFile.toPath(),
+                            runThumbs.resolve("JelloNext_Demo_1080p60_Blur_GameAudio.png"),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            } catch (Exception e) {
+                Client.LOGGER.warn("Failed to copy demo clip to run/recordings", e);
+            }
+
+            Client.LOGGER.info("Verified Live GPU PBO Recorder + Game-Only Audio (nonZeroSamples={}) & blur.exe+Filters Export (rendered={} {}B in {}ms, fx={})",
+                    audioNonZero, renderedClip.name, renderedClip.videoFile.length(),
+                    recMgr.getLastRenderDurationMs(), renderedClip.effectsSummary);
+
+            // Open ClickGUI -> Record tab in simplified default collapsed mode (Library front-and-center!)
+            recMgr.settings.applyBlurPreset(io.github.sst.remake.record.RecordSettings.BlurPreset.VEGAS_60);
+            io.github.sst.remake.gui.screen.aetheris.AetherisRecordPanel.setDrawersOpenForSmoke(false, false, false);
+            var recGui = new io.github.sst.remake.gui.screen.aetheris.AetherisClickGuiScreen();
+            if (!recGui.selectTabByKey("record") || !"Record".equals(recGui.getActiveCategoryLabel())) {
+                throw new AssertionError("ClickGUI Record tab missing or could not be selected");
+            }
+            Client.INSTANCE.screenProcessor.handle(recGui);
+            mvpStage = 41;
+            mvpNextMs = now + 450;
+            return;
+        }
+        if (mvpStage == 41 && now >= mvpNextMs) {
+            mc.getToastManager().clear();
+            net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(
+                    mc.runDirectory, "aetheris-v27-record-compact.png", mc.getFramebuffer(), 1, m -> {});
+            // Now expand Capture More + Blur drawers to verify NVENC AV1, GPU Decode, and 3 Blur presets cleanly!
+            io.github.sst.remake.gui.screen.aetheris.AetherisRecordPanel.setDrawersOpenForSmoke(true, true, false);
+            mvpStage = 42;
+            mvpNextMs = now + 260;
+            return;
+        }
+        if (mvpStage == 42 && now >= mvpNextMs) {
+            mc.getToastManager().clear();
+            net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(
+                    mc.runDirectory, "aetheris-v27-record-expanded.png", mc.getFramebuffer(), 1, m -> {});
+            io.github.sst.remake.gui.screen.aetheris.AetherisRecordPanel.setDrawersOpenForSmoke(false, false, false);
+
+            // Verify new grouped sidebar order (Combat/Movement/Render/Player/Misc | World Render/Gui/Config/Music/Record)
+            // and capture the interactive real-scene World Render Studio!
+            var curScreen = Client.INSTANCE.screenProcessor.currentScreen;
+            if (curScreen instanceof io.github.sst.remake.gui.screen.aetheris.AetherisClickGuiScreen gui28) {
+                var keys = gui28.getTabKeysForTest();
+                var expected = java.util.List.of("combat", "movement", "render", "player", "misc",
+                        "world_render", "gui", "config", "music", "record");
+                if (!keys.equals(expected) || gui28.getGameplayGroupCountForTest() != 5) {
+                    throw new AssertionError("Unexpected ClickGUI sidebar tab order: " + keys
+                            + " (gameplayCount=" + gui28.getGameplayGroupCountForTest() + ")");
+                }
+                gui28.selectTabByKey("world_render");
+                var weStudio = Client.INSTANCE.moduleManager.getModule(io.github.sst.remake.module.impl.render.WorldEffectModule.class);
+                if (weStudio != null) {
+                    weStudio.fogBlur.setValue(true);
+                    weStudio.floatingFog.setValue(false);
+                    weStudio.lineGlyphs.setValue(true);
+                    weStudio.hazeFilter.setValue(false);
+                    weStudio.rainReflections.setValue(true);
+                    weStudio.setEnabled(true);
+                }
+                var wmStudio = Client.INSTANCE.moduleManager.getModule(io.github.sst.remake.module.impl.world.WeatherModule.class);
+                if (wmStudio != null) {
+                    wmStudio.timePreset.setValue("Sunset");
+                    wmStudio.mode.setValue("Rain");
+                    wmStudio.rainStrength.setValue(1.35F);
+                    wmStudio.setEnabled(true);
+                }
+                if (mc.player != null) {
+                    mc.player.setPitch(-4.0F);
+                }
+                io.github.sst.remake.gui.screen.aetheris.AetherisWorldRenderPanel.selectHotspot(
+                        io.github.sst.remake.gui.screen.aetheris.AetherisWorldRenderPanel.Hotspot.FOG);
+                Client.LOGGER.info("Verified ClickGUI sidebar order & divider (gameplay=5, studio=5) + World Render live real-game viewport");
+            }
+            mvpStage = 43;
+            mvpNextMs = now + 420;
+            return;
+        }
+        if (mvpStage == 43 && now >= mvpNextMs) {
+            if (!io.github.sst.remake.util.porting.CoreRenderer.hasWorldPreview()) {
+                throw new AssertionError("CoreRenderer live World Preview FBO was not captured for World Render Studio!");
+            }
+            mc.getToastManager().clear();
+            net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(
+                    mc.runDirectory, "aetheris-v28-world-render-studio.png", mc.getFramebuffer(), 1, m -> {});
+            // Switch live settings (Midnight + Snow + Sky hotspot) to verify real-time world sync inside preview!
+            var wmMid = Client.INSTANCE.moduleManager.getModule(io.github.sst.remake.module.impl.world.WeatherModule.class);
+            if (wmMid != null) {
+                wmMid.timePreset.setValue("Midnight");
+                wmMid.mode.setValue("Snow");
+                wmMid.snowStrength.setValue(1.5F);
+            }
+            io.github.sst.remake.gui.screen.aetheris.AetherisWorldRenderPanel.selectHotspot(
+                    io.github.sst.remake.gui.screen.aetheris.AetherisWorldRenderPanel.Hotspot.SKY);
+            mvpStage = 45;
+            mvpNextMs = now + 380;
+            return;
+        }
+        if (mvpStage == 45 && now >= mvpNextMs) {
+            mc.getToastManager().clear();
+            net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(
+                    mc.runDirectory, "aetheris-v28-world-render-live-midnight.png", mc.getFramebuffer(), 1, m -> {});
+            var weStudioOff = Client.INSTANCE.moduleManager.getModule(io.github.sst.remake.module.impl.render.WorldEffectModule.class);
+            if (weStudioOff != null) weStudioOff.setEnabled(false);
+            var wmStudioOff = Client.INSTANCE.moduleManager.getModule(io.github.sst.remake.module.impl.world.WeatherModule.class);
+            if (wmStudioOff != null) wmStudioOff.setEnabled(false);
+            if (Client.INSTANCE.screenProcessor.currentScreen instanceof io.github.sst.remake.gui.screen.aetheris.AetherisClickGuiScreen gui28) {
+                gui28.selectTabByKey("gui");
+            }
+            mvpStage = 44;
+            mvpNextMs = now + 280;
+            return;
+        }
+        if (mvpStage == 44 && now >= mvpNextMs) {
+            mc.getToastManager().clear();
+            net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(
+                    mc.runDirectory, "aetheris-v28-gui-theme.png", mc.getFramebuffer(), 1, m -> {});
+            Client.INSTANCE.screenProcessor.handle(null);
+
+            // Clean up temporary smoke-generated clips inside build/mvp-smoke/jello-remake/recordings & restore defaults
+            var recMgr = io.github.sst.remake.record.ClientRecorderManager.INSTANCE;
+            var toRemove = new java.util.ArrayList<>(recMgr.getClips());
+            for (var c : toRemove) {
+                recMgr.deleteClip(c);
+            }
+            recMgr.settings.applyBlurPreset(io.github.sst.remake.record.RecordSettings.BlurPreset.VEGAS_60);
+            recMgr.settings.colorPreset = io.github.sst.remake.record.RecordSettings.ColorGradePreset.NONE;
+            recMgr.settings.glowEnabled = false;
+            recMgr.settings.casSharpen = false;
+            recMgr.settings.vignette = false;
+            recMgr.settings.filmGrain = false;
+            recMgr.saveSettings();
+
             // Restore Jello theme & default Mist Slate palette cleanly so default config stays clean
+            var themeReset = io.github.sst.remake.module.impl.gui.VisualThemeModule.instance();
+            if (themeReset != null) themeReset.iconPack.setValue("Google");
             io.github.sst.remake.module.impl.gui.VisualThemeModule.applyPalette(
                     io.github.sst.remake.gui.screen.aetheris.ClientColorPalette.MIST_SLATE, false);
             io.github.sst.remake.module.impl.gui.VisualThemeModule.applyTheme(
@@ -2172,7 +2622,17 @@ public final class ClientSmoke implements ClientModInitializer {
             throw new AssertionError("KillAura AutoBlock modes should merge Interact/Unblock into Rewound");
         }
 
-        // 2) Switch to BYPASS mode: HVH modules must be isolated, disabled, and un-enableable; Render/GUI/WorldRender stay active
+        // 2) Verify ViaFix removal and HVH / shared visual module mode isolation
+        if (mgr.getAnyModule("ViaFix") != null) {
+            throw new AssertionError("ViaFix module should have been removed");
+        }
+        var cfg = Client.INSTANCE.configManager;
+        var hvhDefaultProfile = cfg.currentProfile;
+        var hvhVel = mgr.getModule(io.github.sst.remake.module.impl.combat.VelocityModule.class);
+        var hvhSprint = mgr.getModule(io.github.sst.remake.module.impl.movement.SprintModule.class);
+        int origHvhSprintKey = hvhSprint.keycode;
+        hvhSprint.setKeycode(71); // 'G'
+
         var ka = mgr.getModule(io.github.sst.remake.module.impl.combat.KillAuraModule.class);
         ka.setEnabled(true);
         mgr.switchPlayMode(io.github.sst.remake.module.ClientPlayMode.BYPASS);
@@ -2183,19 +2643,43 @@ public final class ClientSmoke implements ClientModInitializer {
         if (ka.enabled) {
             throw new AssertionError("HVH module KillAura was allowed to enable while in BYPASS mode");
         }
-        if (mgr.getModule("KillAura") != null || mgr.getModule("Fly") != null || mgr.getModule("Speed") != null) {
+        if (mgr.getModule("KillAura") != null || mgr.getModule("Fly") != null || mgr.getModule("Speed") != null
+                || mgr.getModule("BlockFly") != null) {
             throw new AssertionError("HVH modules leaked into active BYPASS module list");
         }
-        if (mgr.getModule("Weather") == null || mgr.getModule("ESP") == null || mgr.getModule("ActiveMods") == null) {
+        if (mgr.getModule("Weather") == null || mgr.getModule("ESP") == null || mgr.getModule("ActiveMods") == null
+                || mgr.getModule("TargetHUD") == null || mgr.getModule("Nametags") == null
+                || mgr.getModule("Theme") == null || mgr.getModule("Animation") == null
+                || mgr.getModule("FullBright") == null || mgr.getModule("Monet") == null) {
             throw new AssertionError("Shared Render/GUI/WorldRender modules missing in BYPASS mode");
         }
 
-        // 3) Switch back to HVH mode: full module set restored
+        // Verify STRICT profile & config non-interchangeability across play modes
+        if (cfg.profiles.stream().anyMatch(p -> p.name.equalsIgnoreCase("Default") || p.mode != io.github.sst.remake.module.ClientPlayMode.BYPASS)) {
+            throw new AssertionError("HVH profile leaked into Bypass profile list!");
+        }
+        if (cfg.currentProfile == null || cfg.currentProfile.mode != io.github.sst.remake.module.ClientPlayMode.BYPASS) {
+            throw new AssertionError("Active profile in Bypass mode is not a BYPASS profile!");
+        }
+        if (hvhDefaultProfile != null) {
+            cfg.loadProfile(hvhDefaultProfile);
+            mgr.loadJson(hvhDefaultProfile.content);
+        }
+        cfg.saveProfile(cfg.currentProfile, false);
+
+        // 3) Switch back to HVH mode: full module set & HVH configs/binds restored untouched
         mgr.switchPlayMode(io.github.sst.remake.module.ClientPlayMode.HVH);
         if (mgr.getModule("KillAura") == null || mgr.getModule("Fly") == null || mgr.getModule("ChestStealer") == null) {
             throw new AssertionError("HVH modules did not restore on switch back to HVH");
         }
-        Client.LOGGER.info("Verified World Render category (9 modules) and strict HVH <-> Bypass mode isolation");
+        if (cfg.profiles.stream().anyMatch(p -> p.mode != io.github.sst.remake.module.ClientPlayMode.HVH)) {
+            throw new AssertionError("Bypass profile leaked into HVH profile list!");
+        }
+        if (hvhVel.enabled || hvhSprint.keycode != 71) {
+            throw new AssertionError("Bypass mode leaked into HVH module state or keybinds!");
+        }
+        hvhSprint.setKeycode(origHvhSprintKey);
+        Client.LOGGER.info("Verified shared visuals/HUDs and strict HVH <-> Bypass config & keybind isolation");
     }
 
     private static void verifyWeatherIntensities(MinecraftClient mc) {
@@ -2451,6 +2935,10 @@ public final class ClientSmoke implements ClientModInitializer {
         if (!io.github.sst.remake.module.impl.item.InvManagerModule.isCombatTrash(Items.EXPERIENCE_BOTTLE.getDefaultStack())
                 || !io.github.sst.remake.module.impl.item.InvManagerModule.isCombatTrash(Items.MUSIC_DISC_CAT.getDefaultStack())
                 || !io.github.sst.remake.module.impl.item.InvManagerModule.isCombatTrash(Items.DIAMOND_HOE.getDefaultStack())
+                || !io.github.sst.remake.module.impl.item.InvManagerModule.isCombatTrash(Items.FISHING_ROD.getDefaultStack())
+                || !io.github.sst.remake.module.impl.item.InvManagerModule.isCombatTrash(Items.LAVA_BUCKET.getDefaultStack())
+                || !io.github.sst.remake.module.impl.item.InvManagerModule.isCombatTrash(Items.COBWEB.getDefaultStack())
+                || !io.github.sst.remake.module.impl.item.InvManagerModule.isCombatTrash(Items.STRING.getDefaultStack())
                 || io.github.sst.remake.module.impl.item.InvManagerModule.isCombatTrash(Items.GOLDEN_APPLE.getDefaultStack())
                 || io.github.sst.remake.module.impl.item.InvManagerModule.isCombatTrash(Items.ENDER_PEARL.getDefaultStack())) {
             throw new AssertionError("InvManager non-combat trash classification failed");
@@ -2521,6 +3009,213 @@ public final class ClientSmoke implements ClientModInitializer {
             throw new AssertionError("Teams should return false for self");
         }
         teams.setEnabled(false);
+
+        // 5b) In-world public runtime checks (Dynamic Island animation, InvManager 3-phase order, RotationStorage sync, Passion Fruit palette)
+        {
+            // Verify Dynamic Island coordinated Bocchi hop-drop + subtle pill impact dip (no 3D flip!)
+            float[] outSample = io.github.sst.remake.gui.screen.aetheris.AetherisDynamicIsland.evaluateDropBounceSample(0.18F);
+            float[] impactSample = io.github.sst.remake.gui.screen.aetheris.AetherisDynamicIsland.evaluateDropBounceSample(0.65F);
+            float[] restSample = io.github.sst.remake.gui.screen.aetheris.AetherisDynamicIsland.evaluateDropBounceSample(1.00F);
+            if (outSample[0] >= -1.5F || Math.abs(outSample[4]) > 0.001F || Math.abs(outSample[2] - 1.0F) > 0.001F) {
+                throw new AssertionError("Dynamic Island outgoing phase invalid (expected icon hop-up & level pill): "
+                        + java.util.Arrays.toString(outSample));
+            }
+            if (impactSample[1] < 1.8F || impactSample[1] > 3.8F || impactSample[0] <= impactSample[1]
+                    || Math.abs(impactSample[4]) > 0.001F || impactSample[2] <= 1.005F || impactSample[3] >= 0.995F) {
+                throw new AssertionError("Dynamic Island coordinated impact dip out of expected subtle range: "
+                        + java.util.Arrays.toString(impactSample));
+            }
+            if (Math.abs(restSample[1]) > 0.01F || Math.abs(restSample[2] - 1.0F) > 0.001F) {
+                throw new AssertionError("Dynamic Island did not settle cleanly at rest: " + java.util.Arrays.toString(restSample));
+            }
+
+            // Verify InvManager & AutoArmor 3-phase ordering and InventoryOnly in InventoryScreen
+            var invOnlyMgr = mgr.getModule(io.github.sst.remake.module.impl.item.InvManagerModule.class);
+            var armOnlyMgr = mgr.getModule(io.github.sst.remake.module.impl.item.AutoArmorModule.class);
+            if (invOnlyMgr == null || armOnlyMgr == null) throw new AssertionError("InvManager/AutoArmor missing");
+            var invOnlySetting = invOnlyMgr.settings.stream()
+                    .filter(s -> "Inventory Only".equals(s.name))
+                    .map(s -> (io.github.sst.remake.setting.impl.BooleanSetting) s)
+                    .findFirst().orElseThrow();
+            var armOnlySetting = armOnlyMgr.settings.stream()
+                    .filter(s -> "Inventory Only".equals(s.name))
+                    .map(s -> (io.github.sst.remake.setting.impl.BooleanSetting) s)
+                    .findFirst().orElseThrow();
+            var invDelaySetting = invOnlyMgr.settings.stream()
+                    .filter(s -> "Delay".equals(s.name))
+                    .map(s -> (io.github.sst.remake.setting.impl.SliderSetting) s)
+                    .findFirst().orElseThrow();
+            var armDelaySetting = armOnlyMgr.settings.stream()
+                    .filter(s -> "Delay".equals(s.name))
+                    .map(s -> (io.github.sst.remake.setting.impl.SliderSetting) s)
+                    .findFirst().orElseThrow();
+            boolean prevInvOnly = invOnlySetting.value;
+            boolean prevArmOnly = armOnlySetting.value;
+            float prevInvDelay = invDelaySetting.value;
+            float prevArmDelay = armDelaySetting.value;
+            var prevTrashSlot = mc.player.getInventory().getStack(10).copy();
+            var prevHelmSlot = mc.player.getInventory().getStack(11).copy();
+            var prevEquippedHelm = mc.player.getEquippedStack(net.minecraft.entity.EquipmentSlot.HEAD).copy();
+            try {
+                invOnlySetting.setValue(true);
+                armOnlySetting.setValue(true);
+                invDelaySetting.setValue(0.0F);
+                armDelaySetting.setValue(0.0F);
+                invOnlyMgr.setEnabled(true);
+                armOnlyMgr.setEnabled(true);
+
+                // Case 1: No screen open -> InventoryOnly must NOT act
+                mc.setScreen(null);
+                mc.player.getInventory().setStack(10, net.minecraft.item.Items.ROTTEN_FLESH.getDefaultStack());
+                mc.player.getInventory().setStack(11, net.minecraft.item.Items.DIAMOND_HELMET.getDefaultStack());
+                mc.player.equipStack(net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.item.ItemStack.EMPTY);
+                mc.player.age += 2;
+                new io.github.sst.remake.event.impl.game.player.ClientPlayerTickEvent().call();
+                if (mc.player.getInventory().getStack(10).isEmpty()
+                        || !mc.player.getEquippedStack(net.minecraft.entity.EquipmentSlot.HEAD).isEmpty()) {
+                    throw new AssertionError("InventoryOnly acted while no inventory screen was open!");
+                }
+
+                // Case 2: InventoryScreen open -> strict 3-phase ordering:
+                // Phase 1: Sort kept items (sword -> slot 0) BEFORE dropping trash or equipping armor!
+                // Phase 2: Drop ALL trash (rotten flesh, rod, lava, cobweb, string, 2nd water bucket -> keep strictly 1 water bucket) BEFORE equipping armor!
+                // Phase 3: Equip kept best armor (diamond helmet) AFTER trash is completely dropped!
+                var savedInvSnap = new net.minecraft.item.ItemStack[36];
+                for (int si = 0; si < 36; si++) savedInvSnap[si] = mc.player.getInventory().getStack(si).copy();
+                try {
+                    for (int si = 0; si < 36; si++) mc.player.getInventory().setStack(si, net.minecraft.item.ItemStack.EMPTY);
+                    mc.player.getInventory().setStack(10, net.minecraft.item.Items.ROTTEN_FLESH.getDefaultStack());
+                    mc.player.getInventory().setStack(11, net.minecraft.item.Items.DIAMOND_HELMET.getDefaultStack());
+                    mc.player.getInventory().setStack(12, net.minecraft.item.Items.DIAMOND_SWORD.getDefaultStack());
+                    mc.player.getInventory().setStack(13, net.minecraft.item.Items.FISHING_ROD.getDefaultStack());
+                    mc.player.getInventory().setStack(14, net.minecraft.item.Items.LAVA_BUCKET.getDefaultStack());
+                    mc.player.getInventory().setStack(15, net.minecraft.item.Items.COBWEB.getDefaultStack());
+                    mc.player.getInventory().setStack(16, net.minecraft.item.Items.STRING.getDefaultStack());
+                    mc.player.getInventory().setStack(17, net.minecraft.item.Items.WATER_BUCKET.getDefaultStack());
+                    mc.player.getInventory().setStack(18, net.minecraft.item.Items.WATER_BUCKET.getDefaultStack());
+                    mc.player.equipStack(net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.item.ItemStack.EMPTY);
+
+                    mc.setScreen(new net.minecraft.client.gui.screen.ingame.InventoryScreen(mc.player));
+                    mc.player.age += 2;
+                    new io.github.sst.remake.event.impl.game.player.ClientPlayerTickEvent().call();
+                    if (!mc.player.getInventory().getStack(0).isOf(net.minecraft.item.Items.DIAMOND_SWORD)) {
+                        throw new AssertionError("InvManager did not sort kept sword before dropping trash!");
+                    }
+                    if (mc.player.getInventory().count(net.minecraft.item.Items.ROTTEN_FLESH) == 0
+                            || !mc.player.getEquippedStack(net.minecraft.entity.EquipmentSlot.HEAD).isEmpty()) {
+                        throw new AssertionError("InvManager dropped trash or equipped armor BEFORE finishing kept-item sort!");
+                    }
+
+                    for (int step = 0; step < 5; step++) {
+                        mc.player.age += 2;
+                        new io.github.sst.remake.event.impl.game.player.ClientPlayerTickEvent().call();
+                        if (!mc.player.getEquippedStack(net.minecraft.entity.EquipmentSlot.HEAD).isEmpty()) {
+                            throw new AssertionError("AutoArmor equipped helmet while InvManager still had trash to drop (step=" + step + ")!");
+                        }
+                    }
+                    for (int step = 0; step < 4; step++) {
+                        mc.player.age += 2;
+                        new io.github.sst.remake.event.impl.game.player.ClientPlayerTickEvent().call();
+                    }
+                    if (!mc.player.getEquippedStack(net.minecraft.entity.EquipmentSlot.HEAD).isOf(net.minecraft.item.Items.DIAMOND_HELMET)
+                            || mc.player.getInventory().count(net.minecraft.item.Items.ROTTEN_FLESH) != 0
+                            || mc.player.getInventory().count(net.minecraft.item.Items.FISHING_ROD) != 0
+                            || mc.player.getInventory().count(net.minecraft.item.Items.LAVA_BUCKET) != 0
+                            || mc.player.getInventory().count(net.minecraft.item.Items.COBWEB) != 0
+                            || mc.player.getInventory().count(net.minecraft.item.Items.STRING) != 0
+                            || mc.player.getInventory().count(net.minecraft.item.Items.WATER_BUCKET) != 1) {
+                        throw new AssertionError("InvManager 3-phase / filter check failed: helm="
+                                + mc.player.getEquippedStack(net.minecraft.entity.EquipmentSlot.HEAD)
+                                + " water=" + mc.player.getInventory().count(net.minecraft.item.Items.WATER_BUCKET)
+                                + " rod=" + mc.player.getInventory().count(net.minecraft.item.Items.FISHING_ROD)
+                                + " lava=" + mc.player.getInventory().count(net.minecraft.item.Items.LAVA_BUCKET)
+                                + " web=" + mc.player.getInventory().count(net.minecraft.item.Items.COBWEB)
+                                + " str=" + mc.player.getInventory().count(net.minecraft.item.Items.STRING));
+                    }
+                    mc.setScreen(null);
+                    Client.LOGGER.info("Verified InvManager 3-phase order (Sort -> Drop Trash [no rod/lava/web/string, max 1 water] -> Equip Armor) & InventoryOnly");
+                } finally {
+                    for (int si = 0; si < 36; si++) mc.player.getInventory().setStack(si, savedInvSnap[si]);
+                }
+            } finally {
+                mc.setScreen(null);
+                invOnlyMgr.setEnabled(false);
+                armOnlyMgr.setEnabled(false);
+                invOnlySetting.setValue(prevInvOnly);
+                armOnlySetting.setValue(prevArmOnly);
+                invDelaySetting.setValue(prevInvDelay);
+                armDelaySetting.setValue(prevArmDelay);
+                mc.player.getInventory().setStack(10, prevTrashSlot);
+                mc.player.getInventory().setStack(11, prevHelmSlot);
+                mc.player.equipStack(net.minecraft.entity.EquipmentSlot.HEAD, prevEquippedHelm);
+            }
+
+            // Verify zero rotation drift when no silent rotation module is active (prevents Grim 1.21+ BadPacketsJ on right-click)
+            if (!io.github.sst.remake.storage.impl.RotationStorage.active) {
+                float curYaw = mc.player.getYaw();
+                float curPitch = mc.player.getPitch();
+                if (Float.compare(io.github.sst.remake.storage.impl.RotationStorage.yaw, curYaw) != 0
+                        || Float.compare(io.github.sst.remake.storage.impl.RotationStorage.pitch, curPitch) != 0) {
+                    throw new AssertionError("RotationStorage drifted from camera yaw/pitch when inactive: rot=("
+                            + io.github.sst.remake.storage.impl.RotationStorage.yaw + "," + io.github.sst.remake.storage.impl.RotationStorage.pitch
+                            + ") cam=(" + curYaw + "," + curPitch + ")");
+                }
+            }
+
+            // Verify Passion Fruit palette preset + dual Color Extraction Systems (Google Monet B&W fix + Passion Fruit extractor)
+            var pfPalette = io.github.sst.remake.gui.screen.aetheris.ClientColorPalette.fromName("Passion Fruit");
+            if (pfPalette != io.github.sst.remake.gui.screen.aetheris.ClientColorPalette.PASSION_FRUIT
+                    || pfPalette.primary != 0x8FD8FC) {
+                throw new AssertionError("Passion Fruit palette missing or unexpected primary: " + pfPalette);
+            }
+            var bwCover = new java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            for (int by = 0; by < 64; by++) {
+                for (int bx = 0; bx < 64; bx++) {
+                    int v = ((bx + by) % 16 < 8) ? 32 : 228;
+                    bwCover.setRGB(bx, by, (0xFF << 24) | (v << 16) | (v << 8) | v);
+                }
+            }
+            var bwWorldGoogle = io.github.sst.remake.util.monet.AlbumPalette.extract(bwCover, io.github.sst.remake.util.monet.AlbumPalette.ColorSystem.GOOGLE_MONET);
+            var bwNgGoogle = io.github.sst.remake.util.monet.NgMonetPalette.extract(bwCover, io.github.sst.remake.util.monet.AlbumPalette.ColorSystem.GOOGLE_MONET);
+            var bwNgPf = io.github.sst.remake.util.monet.NgMonetPalette.extract(bwCover, io.github.sst.remake.util.monet.AlbumPalette.ColorSystem.PASSION_FRUIT);
+            if (!bwWorldGoogle.monochrome || !bwNgGoogle.monochrome || !bwNgPf.monochrome) {
+                throw new AssertionError("B&W album cover was not detected as monochrome");
+            }
+            int[] bwStops = bwNgGoogle.resolveSmokeStops(1.5F, 0.8F);
+            int bwCrestOut = io.github.sst.remake.module.impl.gui.VisualThemeModule.resolveFluidSecondaryRgb(bwStops[2]);
+            for (int rgb : new int[]{bwWorldGoogle.color(io.github.sst.remake.util.monet.AlbumPalette.Role.RAIN),
+                    bwWorldGoogle.color(io.github.sst.remake.util.monet.AlbumPalette.Role.SKY),
+                    bwNgGoogle.tokens.primary, bwNgGoogle.tokens.surface, bwStops[0], bwStops[1], bwStops[2], bwCrestOut}) {
+                int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+                int spread = Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b));
+                if (spread > 6) {
+                    throw new AssertionError("B&W cover produced chromatic cast (expected pure B&W/grey): rgb=#"
+                            + String.format("%06X", rgb & 0xFFFFFF) + " spread=" + spread);
+                }
+            }
+            var vibrantCover = new java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            for (int by = 0; by < 64; by++) {
+                for (int bx = 0; bx < 64; bx++) {
+                    vibrantCover.setRGB(bx, by, by < 32 ? 0xFF4CC6F7 : 0xFF9C72E8);
+                }
+            }
+            var colNgGoogle = io.github.sst.remake.util.monet.NgMonetPalette.extract(vibrantCover, io.github.sst.remake.util.monet.AlbumPalette.ColorSystem.GOOGLE_MONET);
+            var colNgPf = io.github.sst.remake.util.monet.NgMonetPalette.extract(vibrantCover, io.github.sst.remake.util.monet.AlbumPalette.ColorSystem.PASSION_FRUIT);
+            if (colNgGoogle.monochrome || colNgPf.monochrome) {
+                throw new AssertionError("Colorful cover was wrongly classified as monochrome");
+            }
+            int gSurfLum = ((colNgGoogle.tokens.surface >> 16) & 0xFF) + ((colNgGoogle.tokens.surface >> 8) & 0xFF) + (colNgGoogle.tokens.surface & 0xFF);
+            int pSurfLum = ((colNgPf.tokens.surface >> 16) & 0xFF) + ((colNgPf.tokens.surface >> 8) & 0xFF) + (colNgPf.tokens.surface & 0xFF);
+            if (pSurfLum <= gSurfLum) {
+                throw new AssertionError("Passion Fruit extractor did not produce brighter translucent glass surface than Google Monet: pf="
+                        + pSurfLum + " vs google=" + gSurfLum);
+            }
+            var monetMod = mgr.getModule(io.github.sst.remake.module.impl.render.MonetModule.class);
+            if (monetMod == null || monetMod.colorSystem == null) {
+                throw new AssertionError("Monet Color System mode setting missing");
+            }
+            Client.LOGGER.info("Verified Dynamic Island bounce, InvManager 3-phase ordering, Passion Fruit palette, and Grim rotation sync");
+        }
 
         var fly = mgr.getModule(io.github.sst.remake.module.impl.movement.FlyModule.class);
         if (fly == null) throw new AssertionError("Fly module missing");
@@ -2615,47 +3310,15 @@ public final class ClientSmoke implements ClientModInitializer {
             inv.setStack(1, prevBow1);
         }
 
-        // 6) ViaFix module enabled by default + 1.8.9 compat settings + container/partial-block guards
-        var viaFix = mgr.getModule(io.github.sst.remake.module.impl.world.ViaFixModule.class);
-        if (viaFix == null || !viaFix.enabled) throw new AssertionError("ViaFix module missing or not enabled by default");
-        var prevVer = io.github.sst.remake.util.game.net.ViaUtils.getTargetVersion();
-        try {
-            if (!io.github.sst.remake.util.game.net.ViaUtils.applyLegacy18CompatSettings(true)) {
-                throw new AssertionError("Failed to apply ViaFabricPlus 1.8.9 compat settings");
-            }
-            io.github.sst.remake.util.game.net.ViaUtils.setTargetVersion18();
-            var dummyChest = net.minecraft.screen.GenericContainerScreenHandler.createGeneric9x3(1, mc.player.getInventory());
-            if (!io.github.sst.remake.module.impl.world.ViaFixModule.shouldCancelRedundantContainerClick(
-                    dummyChest, 0, 0, net.minecraft.screen.slot.SlotActionType.QUICK_MOVE, mc.player)) {
-                throw new AssertionError("ViaFix did not cancel redundant empty chest QUICK_MOVE on 1.8.9");
-            }
-            if (!io.github.sst.remake.module.impl.world.ViaFixModule.shouldCancelRedundantContainerClick(
-                    dummyChest, 0, 40, net.minecraft.screen.slot.SlotActionType.SWAP, mc.player)) {
-                throw new AssertionError("ViaFix did not cancel invalid 1.8.9 offhand SWAP");
-            }
-            if (!io.github.sst.remake.module.impl.world.ViaFixModule.shouldCancelRedundantContainerClick(
-                    dummyChest, 0, 1, net.minecraft.screen.slot.SlotActionType.QUICK_CRAFT, mc.player)) {
-                throw new AssertionError("ViaFix did not cancel empty-cursor QUICK_CRAFT add in chest on 1.8.9");
-            }
-            if (io.github.sst.remake.module.impl.world.ViaFixModule.shouldCancelRedundantContainerClick(
-                    dummyChest, -999, 2, net.minecraft.screen.slot.SlotActionType.QUICK_CRAFT, mc.player)) {
-                throw new AssertionError("ViaFix must NOT cancel QUICK_CRAFT end-drag (stage 2)");
-            }
-            // Air / non-full-cube pos returns true; solid stone block below feet returns false
-            if (!io.github.sst.remake.module.impl.world.ViaFixModule.shouldPreventPartialBlockPush(mc.player, mc.player.getBlockPos())) {
-                throw new AssertionError("ViaFix did not prevent partial-block push");
-            }
-            if (io.github.sst.remake.module.impl.world.ViaFixModule.shouldPreventPartialBlockPush(mc.player, mc.player.getBlockPos().down())) {
-                throw new AssertionError("ViaFix incorrectly suppressed full-cube block push");
-            }
-        } finally {
-            if (prevVer != null) io.github.sst.remake.util.game.net.ViaUtils.setTargetVersion(prevVer);
+        // 6) Verify custom ViaFix module was cleanly removed
+        if (mgr.getAnyModule("ViaFix") != null) {
+            throw new AssertionError("ViaFix module should no longer be registered");
         }
 
         // 7) High-version 1.21.11 + ViaFabricPlus 1.8.9 KillAura AutoBlock verification
         verifyHighVersionAutoBlock(mc);
 
-        Client.LOGGER.info("Verified Bhop, AutoTool, InvManager trash filter, LongJump Bow draw, ViaFix 1.8.9, and High-Version AutoBlock");
+        Client.LOGGER.info("Verified Bhop, AutoTool, InvManager trash filter, LongJump Bow draw, and High-Version AutoBlock");
     }
 
     private static void verifyHighVersionAutoBlock(MinecraftClient mc) {

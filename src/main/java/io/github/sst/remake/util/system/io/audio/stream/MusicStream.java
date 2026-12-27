@@ -19,7 +19,8 @@ public class MusicStream extends InputStream {
         this.bufferEnd = 0;
         this.bufferPosition = 0;
         this.endOfStream = false;
-        this.streamingThread = new Thread(new AudioStreamer(this, inputStream));
+        this.streamingThread = new Thread(new AudioStreamer(this, inputStream), "Jello-MusicStream");
+        this.streamingThread.setDaemon(true);
         this.streamingThread.start();
     }
 
